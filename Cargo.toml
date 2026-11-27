@@ -1,0 +1,28 @@
+[package]
+name = "mewdex"
+version = "0.1.0"
+edition = "2024"
+authors = ["Beetle <drquinsey@gmail.com>"]
+description = "a CLI Pokedex for generation 1 pokemon games."
+license = "MIT"
+
+[lints.clippy]
+enum_glob_use = { level = "deny", priority = -2 }
+# pedantic = { level = "deny", priority = -3 }
+# nursery = { level = "deny", priority = -4 }
+# unwrap_used = { level = "deny", priority = -5 }
+# expect_used = { level = "deny", priority = -6 }
+
+[dependencies]
+anyhow = "1.0.105"
+braille-img = "0.2.0"
+clap = {version = "4.6.10", features = ["derive"]}
+image = { version = "0.25.9", default-features = false, features=["png"] }
+inquire = "0.9.4"
+itertools = "0.14.0"
+owo-colors = "4.4.0"
+unicode-width = "0.2.3"
+
+
+[[bin]]
+name = "main"
