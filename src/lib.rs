@@ -4,135 +4,22 @@ use inquire::{
     Autocomplete, CustomUserError, Text, autocompletion::Replacement, error::InquireResult,
     validator::Validation,
 };
-use itertools::Itertools;
 use owo_colors::{OwoColorize, Style};
 use std::{fmt::Write, ops::Index, str::FromStr};
 use unicode_width::UnicodeWidthStr;
 
 pub mod sprites;
 
-#[allow(unused)]
-#[derive(Clone, Default)]
-pub struct PokemonAutocomplete;
-
-impl Autocomplete for PokemonAutocomplete {
-    fn get_suggestions(&mut self, input: &str) -> Result<Vec<String>, CustomUserError> {
-        let input = input.to_lowercase();
-        Ok(POKEMON_NAMES
-            .iter()
-            // .filter(|name| name.to_lowercase().starts_with(&input))
-            .filter(|name| name.to_lowercase().contains(&input))
-            .take(10)
-            .map(|name| title_case(name))
-            .collect())
-    }
-
-    fn get_completion(
-        &mut self,
-        input: &str,
-        highlighted_suggestion: Option<String>,
-    ) -> Result<Replacement, CustomUserError> {
-        // Tab on a highlighted suggestion -> use it.
-        if let Some(s) = highlighted_suggestion {
-            return Ok(Replacement::Some(s));
-        }
-        // Otherwise, complete only if exactly one name matches.
-        let matches = self.get_suggestions(input)?;
-        Ok(match matches.as_slice() {
-            [only] => Replacement::Some(only.clone()),
-            _ => Replacement::None,
-        })
-    }
-}
-
-#[allow(unused)]
-pub fn prompt_pokemon_name() -> InquireResult<String> {
-    Text::new("Which Pokémon?")
-        .with_autocomplete(PokemonAutocomplete)
-        .with_validator(|input: &str| {
-            if POKEMON_NAMES
-                .iter()
-                .any(|n| n.eq_ignore_ascii_case(input.trim()))
-            {
-                Ok(Validation::Valid)
-            } else {
-                Ok(Validation::Invalid("Not a valid Pokémon name.".into()))
-            }
-        })
-        .prompt()
-        .map(|x| x.to_lowercase())
-}
-
+// CONSTANTS & STATICS
 pub const THRESHOLD_DEFAULT: u8 = 128 + 32;
-
-pub fn name_to_number(name: &str) -> Result<PokedexNumber> {
-    let n = POKEMON_NAMES
-        .iter()
-        .position(|&x| x == name)
-        .context("invalid name")?;
-    Ok(PokedexNumber::new((n as u8) + 1).unwrap())
-}
-
-pub fn title_case(s: &str) -> String {
-    let mut chars = s.chars();
-    match chars.next() {
-        Some(c) => c.to_uppercase().collect::<String>() + &chars.as_str().to_lowercase(),
-        None => String::new(),
-    }
-}
-
-pub fn strip_ansi(s: &str) -> String {
-    let mut out = String::new();
-    let mut chars = s.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c == '\x1b' && chars.peek() == Some(&'[') {
-            chars.next();
-            while let Some(&n) = chars.peek() {
-                chars.next();
-                if n.is_ascii_alphabetic() {
-                    break;
-                }
-            }
-        } else {
-            out.push(c);
-        }
-    }
-    out
-}
-
-/// The visible width in characters. Ignores invisible characters and ANSII escape codes.
-pub fn visible_width(s: &str) -> usize {
-    strip_ansi(s).width()
-}
-
-pub fn side_by_side_strings(left: &str, right: &str, gap: usize) -> Result<String> {
-    let left_lines: Vec<&str> = left.lines().collect();
-    let right_lines: Vec<&str> = right.lines().collect();
-
-    let width = left_lines
-        .iter()
-        .map(|l| visible_width(l))
-        .max()
-        .unwrap_or(0);
-    let height = left_lines.len().max(right_lines.len());
-
-    let mut out = String::new();
-    for i in 0..height {
-        let l = left_lines.get(i).copied().unwrap_or("");
-        let r = right_lines.get(i).copied().unwrap_or("");
-        let pad = width - visible_width(l) + gap;
-        writeln!(&mut out, "{}{}{}", l, " ".repeat(pad), r)?;
-    }
-    Ok(out)
-}
-
-pub const POKEMON_WORD_TITLECASE: &str = "Pokémon";
-pub const POKEMON_WORD_UPPERCASE: &str = "POKÉMON";
+pub const POKÉMON_WORD_TITLECASE: &str = "Pokémon";
+pub const POKÉMON_WORD_UPPERCASE: &str = "POKÉMON";
 
 #[rustfmt::skip]
-pub static ENTRIES: [ThinPokedexEntry; 151] = [
-    ThinPokedexEntry {
-        number: PokedexNumber::new(1).unwrap(),
+
+pub static POKÉDEX_ENTRIES: [PokédexEntry; 151] = [
+    PokédexEntry {
+        number: PokédexNumber::new(1).unwrap(),
         name: "Bulbasaur",
         category: "Seed Pokémon",
         description: "A strange seed was planted on its back at birth. The plant sprouts and grows with this POKÉMON",
@@ -152,8 +39,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Growl",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(2).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(2).unwrap(),
         name: "Ivysaur",
         category: "Seed Pokémon",
         description: "When the bulb on its back grows large, it appears to lose the ability to stand on its hind legs",
@@ -173,8 +60,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Growl, Leech Seed",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(3).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(3).unwrap(),
         name: "Venusaur",
         category: "Seed Pokémon",
         description: "The plant blooms when it is absorbing solar energy. It stays on the move to seek sunlight",
@@ -194,8 +81,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Growl, Leech Seed, Vine Whip",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(4).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(4).unwrap(),
         name: "Charmander",
         category: "Lizard Pokémon",
         description: "Obviously prefers hot places. When it rains, steam is said to spout from the tip of its tail",
@@ -215,8 +102,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Scratch, Growl",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(5).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(5).unwrap(),
         name: "Charmeleon",
         category: "Flame Pokémon",
         description: "When it swings its burning tail, it elevates the temperature to unbearably high levels",
@@ -236,8 +123,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Scratch, Growl, Ember",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(6).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(6).unwrap(),
         name: "Charizard",
         category: "Flame Pokémon",
         description: "Spits fire that is hot enough to melt boulders. Known to cause forest fires unintentionally",
@@ -257,8 +144,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Scratch, Growl, Ember, Leer",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(7).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(7).unwrap(),
         name: "Squirtle",
         category: "Tinyturtle Pokémon",
         description: "After birth, its back swells and hardens into a shell. Powerfully sprays foam from its mouth",
@@ -278,8 +165,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Tail Whip",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(8).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(8).unwrap(),
         name: "Wartortle",
         category: "Turtle Pokémon",
         description: "Often hides in water to stalk unwary prey. For swimming fast, it moves its ears to maintain balance",
@@ -299,8 +186,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Tail Whip, Bubble",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(9).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(9).unwrap(),
         name: "Blastoise",
         category: "Shellfish Pokémon",
         description: "A brutal POKÉMON with pressurized water jets on its shell. They are used for high speed tackles",
@@ -320,8 +207,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Tail Whip, Bubble, Water Gun",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(10).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(10).unwrap(),
         name: "Caterpie",
         category: "Worm Pokémon",
         description: "Its short feet are tipped with suction pads that enable it to tirelessly climb slopes and walls",
@@ -341,8 +228,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, String Shot",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(11).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(11).unwrap(),
         name: "Metapod",
         category: "Cocoon Pokémon",
         description: "This POKÉMON is vulnerable to attack while its shell is soft, exposing its weak and tender body",
@@ -362,8 +249,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Harden",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(12).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(12).unwrap(),
         name: "Butterfree",
         category: "Butterfly Pokémon",
         description: "In battle, it flaps its wings at high speed to release highly toxic dust into the air",
@@ -383,8 +270,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Confusion",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(13).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(13).unwrap(),
         name: "Weedle",
         category: "Hairy bug Pokémon",
         description: "Often found in forests, eating leaves. It has a sharp venomous stinger on its head",
@@ -404,8 +291,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Poison Sting, String Shot",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(14).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(14).unwrap(),
         name: "Kakuna",
         category: "Cocoon Pokémon",
         description: "Almost incapable of moving, this POKÉMON can only harden its shell to protect itself from predators",
@@ -425,8 +312,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Harden",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(15).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(15).unwrap(),
         name: "Beedrill",
         category: "Poison bee Pokémon",
         description: "Flies at high speed and attacks using its large venomous stingers on its forelegs and tail",
@@ -446,8 +333,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Fury Attack",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(16).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(16).unwrap(),
         name: "Pidgey",
         category: "Tiny bird Pokémon",
         description: "A common sight in forests and woods. It flaps its wings at ground level to kick up blinding sand",
@@ -467,8 +354,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Gust",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(17).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(17).unwrap(),
         name: "Pidgeotto",
         category: "Bird Pokémon",
         description: "Very protective of its sprawling territorial area, this POKÉMON will fiercely peck at any intruder",
@@ -488,8 +375,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Gust, Sand Attack",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(18).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(18).unwrap(),
         name: "Pidgeot",
         category: "Bird Pokémon",
         description: "When hunting, it skims the surface of water at high speed to pick off unwary prey such as MAGIKARP",
@@ -509,8 +396,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Gust, Sand Attack, Quick Attack",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(19).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(19).unwrap(),
         name: "Rattata",
         category: "Rat Pokémon",
         description: "Bites anything when it attacks. Small and very quick, it is a common sight in many places",
@@ -530,8 +417,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Tail Whip",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(20).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(20).unwrap(),
         name: "Raticate",
         category: "Rat Pokémon",
         description: "It uses its whiskers to maintain its balance. It apparently slows down if they are cut off",
@@ -551,8 +438,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Tail Whip, Quick Attack",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(21).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(21).unwrap(),
         name: "Spearow",
         category: "Tiny bird Pokémon",
         description: "Eats bugs in grassy areas. It has to flap its short wings at high speed to stay airborne",
@@ -572,8 +459,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Peck, Growl",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(22).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(22).unwrap(),
         name: "Fearow",
         category: "Beak Pokémon",
         description: "With its huge and magnificent wings, it can keep aloft without ever having to land for rest",
@@ -593,8 +480,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Peck, Growl, Leer",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(23).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(23).unwrap(),
         name: "Ekans",
         category: "Snake Pokémon",
         description: "Moves silently and stealthily. Eats the eggs of birds, such as PIDGEY and SPEAROW, whole",
@@ -614,8 +501,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Wrap, Leer",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(24).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(24).unwrap(),
         name: "Arbok",
         category: "Cobra Pokémon",
         description: "It is rumored that the ferocious warning markings on its belly differ from area to area",
@@ -635,8 +522,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Wrap, Leer, Poison Sting",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(25).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(25).unwrap(),
         name: "Pikachu",
         category: "Mouse Pokémon",
         description: "When several of these POKÉMON gather, their electricity could build and cause lightning storms",
@@ -656,8 +543,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Thundershock, Growl",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(26).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(26).unwrap(),
         name: "Raichu",
         category: "Mouse Pokémon",
         description: "Its long tail serves as a ground to protect itself from its own high voltage power",
@@ -677,8 +564,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Thundershock, Growl, Thunder Wave",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(27).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(27).unwrap(),
         name: "Sandshrew",
         category: "Mouse Pokémon",
         description: "Burrows deep underground in arid locations far from water. It only emerges to hunt for food",
@@ -698,8 +585,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Scratch",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(28).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(28).unwrap(),
         name: "Sandslash",
         category: "Mouse Pokémon",
         description: "Curls up into a spiny ball when threatened. It can roll while curled up to attack or escape",
@@ -719,8 +606,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Scratch, Sand Attack",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(29).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(29).unwrap(),
         name: "NidoranF",
         category: "Poison pin Pokémon",
         description: "Although small, its venomous barbs render this POKÉMON dangerous. The female has smaller horns",
@@ -740,8 +627,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Growl, Tackle",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(30).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(30).unwrap(),
         name: "Nidorina",
         category: "Poison pin Pokémon",
         description: "The female's horn develops slowly. Prefers physical attacks such as clawing and biting",
@@ -761,8 +648,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Growl, Tackle, Scratch",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(31).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(31).unwrap(),
         name: "Nidoqueen",
         category: "Drill Pokémon",
         description: "Its hard scales provide strong protection. It uses its hefty bulk to execute powerful moves",
@@ -782,8 +669,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Scratch, Tail Whip, Body Slam",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(32).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(32).unwrap(),
         name: "NidoranM",
         category: "Poison pin Pokémon",
         description: "Stiffens its ears to sense danger. The larger its horns, the more powerful its secreted venom",
@@ -803,8 +690,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Leer, Tackle",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(33).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(33).unwrap(),
         name: "Nidorino",
         category: "Poison pin Pokémon",
         description: "An aggressive POKÉMON that is quick to attack. The horn on its head secretes a powerful venom",
@@ -824,8 +711,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Leer, Tackle, Horn Attack",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(34).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(34).unwrap(),
         name: "Nidoking",
         category: "Drill Pokémon",
         description: "It uses its powerful tail in battle to smash, constrict, then break the prey's bones",
@@ -845,8 +732,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Horn Attack, Poison Sting, Thrash",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(35).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(35).unwrap(),
         name: "Clefairy",
         category: "Fairy Pokémon",
         description: "Its magical and cute appeal has many admirers. It is rare and found only in certain areas",
@@ -866,8 +753,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Pound, Growl",
         growth_rate: GrowthRate::Fast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(36).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(36).unwrap(),
         name: "Clefable",
         category: "Fairy Pokémon",
         description: "A timid fairy POKÉMON that is rarely seen. It will run and hide the moment it senses people",
@@ -887,8 +774,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Sing, Doubleslap, Minimize, Metronome",
         growth_rate: GrowthRate::Fast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(37).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(37).unwrap(),
         name: "Vulpix",
         category: "Fox Pokémon",
         description: "At the time of birth, it has just one tail. The tail splits from its tip as it grows older",
@@ -908,8 +795,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Ember, Tail Whip",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(38).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(38).unwrap(),
         name: "Ninetales",
         category: "Fox Pokémon",
         description: "Very smart and very vengeful. Grabbing one of its many tails could result in a 1000-year curse",
@@ -929,8 +816,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Ember, Tail Whip, Quick Attack, Roar",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(39).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(39).unwrap(),
         name: "Jigglypuff",
         category: "Balloon Pokémon",
         description: "When its huge eyes light up, it sings a mysteriously soothing melody that lulls its enemies to sleep",
@@ -950,8 +837,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Sing",
         growth_rate: GrowthRate::Fast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(40).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(40).unwrap(),
         name: "Wigglytuff",
         category: "Balloon Pokémon",
         description: "The body is soft and rubbery. When angered, it will suck in air and inflate itself to an enormous size",
@@ -971,8 +858,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Sing, Disable, Defense Curl, Doubleslap",
         growth_rate: GrowthRate::Fast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(41).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(41).unwrap(),
         name: "Zubat",
         category: "Bat Pokémon",
         description: "Forms colonies in perpetually dark places. Uses ultrasonic waves to identify and approach targets",
@@ -992,8 +879,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Leech Life",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(42).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(42).unwrap(),
         name: "Golbat",
         category: "Bat Pokémon",
         description: "Once it strikes, it will not stop draining energy from the victim even if it gets too heavy to fly",
@@ -1013,8 +900,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Leech Life, Screech, Bite",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(43).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(43).unwrap(),
         name: "Oddish",
         category: "Weed Pokémon",
         description: "During the day, it keeps its face buried in the ground. At night, it wanders around sowing its seeds",
@@ -1034,8 +921,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Absorb",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(44).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(44).unwrap(),
         name: "Gloom",
         category: "Weed Pokémon",
         description: "The fluid that oozes from its mouth isn't drool. It is a nectar that is used to attract prey",
@@ -1055,8 +942,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Absorb, Poisonpowder, Stun Spore",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(45).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(45).unwrap(),
         name: "Vileplume",
         category: "Flower Pokémon",
         description: "The larger its petals, the more toxic pollen it contains. Its big head is heavy and hard to hold up",
@@ -1076,8 +963,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Stun Spore, Sleep Powder, Acid, Petal Dance",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(46).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(46).unwrap(),
         name: "Paras",
         category: "Mushroom Pokémon",
         description: "Burrows to suck tree roots. The mushrooms on its back grow by drawing nutrients from the bug host",
@@ -1097,8 +984,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Scratch",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(47).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(47).unwrap(),
         name: "Parasect",
         category: "Mushroom Pokémon",
         description: "A host-parasite pair in which the parasite mushroom has taken over the host bug. Prefers damp places",
@@ -1118,8 +1005,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Scratch, Stun Spore, Leech Life",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(48).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(48).unwrap(),
         name: "Venonat",
         category: "Insect Pokémon",
         description: "Lives in the shadows of tall trees where it eats insects. It is attracted by light at night",
@@ -1139,8 +1026,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Disable",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(49).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(49).unwrap(),
         name: "Venomoth",
         category: "Poisonmoth Pokémon",
         description: "The dust-like scales covering its wings are color coded to indicate the kinds of poison it has",
@@ -1160,8 +1047,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Disable, Poisonpowder, Leech Life",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(50).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(50).unwrap(),
         name: "Diglett",
         category: "Mole Pokémon",
         description: "Lives about one yard underground where it feeds on plant roots. It sometimes appears above ground",
@@ -1181,8 +1068,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Scratch",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(51).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(51).unwrap(),
         name: "Dugtrio",
         category: "Mole Pokémon",
         description: "A team of DIGLETT triplets. It triggers huge earthquakes by burrowing 60 miles underground",
@@ -1202,8 +1089,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Scratch, Growl, Dig",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(52).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(52).unwrap(),
         name: "Meowth",
         category: "Scratchcat Pokémon",
         description: "Adores circular objects. Wanders the streets on a nightly basis to look for dropped loose change",
@@ -1223,8 +1110,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Scratch, Growl",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(53).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(53).unwrap(),
         name: "Persian",
         category: "Classy cat Pokémon",
         description: "Although its fur has many admirers, it is tough to raise as a pet because of its fickle meanness",
@@ -1244,8 +1131,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Scratch, Growl, Bite, Screech",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(54).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(54).unwrap(),
         name: "Psyduck",
         category: "Duck Pokémon",
         description: "While lulling its enemies with its vacant look, this wily POKÉMON will use psychokinetic powers",
@@ -1265,8 +1152,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Scratch",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(55).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(55).unwrap(),
         name: "Golduck",
         category: "Duck Pokémon",
         description: "Often seen swimming elegantly by lake shores. It is often mistaken for the Japanese monster, Kappa",
@@ -1286,8 +1173,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Scratch, Tail Whip, Disable",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(56).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(56).unwrap(),
         name: "Mankey",
         category: "Pig monkey Pokémon",
         description: "Extremely quick to anger. It could be docile one moment then thrashing away the next instant",
@@ -1307,8 +1194,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Scratch, Leer",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(57).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(57).unwrap(),
         name: "Primeape",
         category: "Pig monkey Pokémon",
         description: "Always furious and tenacious to boot. It will not abandon chasing its quarry until it is caught",
@@ -1328,8 +1215,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Scratch, Leer, Karate Chop, Fury Swipes",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(58).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(58).unwrap(),
         name: "Growlithe",
         category: "Puppy Pokémon",
         description: "Very protective of its territory. It will bark and bite to repel intruders from its space",
@@ -1349,8 +1236,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Bite, Roar",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(59).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(59).unwrap(),
         name: "Arcanine",
         category: "Legendary Pokémon",
         description: "A POKÉMON that has been admired since the past for its beauty. It runs agilely as if on wings",
@@ -1370,8 +1257,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Roar, Ember, Leer, Take Down",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(60).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(60).unwrap(),
         name: "Poliwag",
         category: "Tadpole Pokémon",
         description: "Its newly grown legs prevent it from running. It appears to prefer swimming than trying to stand",
@@ -1391,8 +1278,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Bubble",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(61).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(61).unwrap(),
         name: "Poliwhirl",
         category: "Tadpole Pokémon",
         description: "Capable of living in or out of water. When out of water, it sweats to keep its body slimy",
@@ -1412,8 +1299,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Bubble, Hypnosis, Water Gun",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(62).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(62).unwrap(),
         name: "Poliwrath",
         category: "Tadpole Pokémon",
         description: "An adept swimmer at both the front crawl and breast stroke. Easily overtakes the best human swimmers",
@@ -1433,8 +1320,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Hypnosis, Water Gun, Doubleslap, Body Slam",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(63).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(63).unwrap(),
         name: "Abra",
         category: "Psi Pokémon",
         description: "Using its ability to read minds, it will identify impending danger and TELEPORT to safety",
@@ -1454,8 +1341,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Teleport",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(64).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(64).unwrap(),
         name: "Kadabra",
         category: "Psi Pokémon",
         description: "It emits special alpha waves from its body that induce headaches just by being close by",
@@ -1475,8 +1362,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Teleport, Confusion, Disable",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(65).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(65).unwrap(),
         name: "Alakazam",
         category: "Psi Pokémon",
         description: "Its brain can outperform a supercomputer. Its intelligence quotient is said to be 5,000",
@@ -1496,8 +1383,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Teleport, Confusion, Disable",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(66).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(66).unwrap(),
         name: "Machop",
         category: "Superpower Pokémon",
         description: "Loves to build its muscles. It trains in all styles of martial arts to become even stronger",
@@ -1517,8 +1404,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Karate Chop",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(67).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(67).unwrap(),
         name: "Machoke",
         category: "Superpower Pokémon",
         description: "Its muscular body is so powerful, it must wear a power save belt to be able to regulate its motions",
@@ -1538,8 +1425,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Karate Chop, Low Kick, Leer",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(68).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(68).unwrap(),
         name: "Machamp",
         category: "Superpower Pokémon",
         description: "Using its heavy muscles, it throws powerful punches that can send the victim clear over the horizon",
@@ -1559,8 +1446,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Karate Chop, Low Kick, Leer",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(69).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(69).unwrap(),
         name: "Bellsprout",
         category: "Flower Pokémon",
         description: "A carnivorous POKÉMON that traps and eats bugs. It uses its root feet to soak up needed moisture",
@@ -1580,8 +1467,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Vine Whip, Growth",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(70).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(70).unwrap(),
         name: "Weepinbell",
         category: "Flycatcher Pokémon",
         description: "It spits out POISONPOWDER to immobilize the enemy and then finishes it with a spray of ACID",
@@ -1601,8 +1488,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Vine Whip, Growth, Wrap",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(71).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(71).unwrap(),
         name: "Victreebel",
         category: "Flycatcher Pokémon",
         description: "Said to live in huge colonies deep in jungles, although no one has ever returned from there",
@@ -1622,8 +1509,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Sleep Powder, Stun Spore, Acid, Razor Leaf",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(72).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(72).unwrap(),
         name: "Tentacool",
         category: "Jellyfish Pokémon",
         description: "Drifts in shallow seas. Anglers who hook them by accident are often punished by its stinging acid",
@@ -1643,8 +1530,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Acid",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(73).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(73).unwrap(),
         name: "Tentacruel",
         category: "Jellyfish Pokémon",
         description: "The tentacles are normally kept short. On hunts, they are extended to ensnare and immobilize prey",
@@ -1664,8 +1551,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Acid, Supersonic, Wrap",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(74).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(74).unwrap(),
         name: "Geodude",
         category: "Rock Pokémon",
         description: "Found in fields and mountains. Mistaking them for boulders, people often step or trip on them",
@@ -1685,8 +1572,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(75).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(75).unwrap(),
         name: "Graveler",
         category: "Rock Pokémon",
         description: "Rolls down slopes to move. It rolls over any obstacle without slowing or changing its direction",
@@ -1706,8 +1593,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Defense Curl",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(76).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(76).unwrap(),
         name: "Golem",
         category: "Megaton Pokémon",
         description: "Its boulder-like body is extremely hard. It can easily withstand dynamite blasts without damage",
@@ -1727,8 +1614,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Defense Curl",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(77).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(77).unwrap(),
         name: "Ponyta",
         category: "Fire horse Pokémon",
         description: "Its hooves are 10 times harder than diamonds. It can trample anything completely flat in little time",
@@ -1748,8 +1635,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Ember",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(78).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(78).unwrap(),
         name: "Rapidash",
         category: "Fire horse Pokémon",
         description: "Very competitive, this POKÉMON will chase anything that moves fast in the hopes of racing it",
@@ -1769,8 +1656,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Ember, Tail Whip, Stomp, Growl",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(79).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(79).unwrap(),
         name: "Slowpoke",
         category: "Dopey Pokémon",
         description: "Incredibly slow and dopey. It takes 5 seconds for it to feel pain when under attack",
@@ -1790,8 +1677,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Confusion",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(80).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(80).unwrap(),
         name: "Slowbro",
         category: "Hermitcrab Pokémon",
         description: "The SHELLDER that is latched onto SLOWPOKE's tail is said to feed on the host's left over scraps",
@@ -1811,8 +1698,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Confusion, Disable, Headbutt",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(81).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(81).unwrap(),
         name: "Magnemite",
         category: "Magnet Pokémon",
         description: "Uses anti-gravity to stay suspended. Appears without warning and uses THUNDER WAVE and similar moves",
@@ -1832,8 +1719,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(82).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(82).unwrap(),
         name: "Magneton",
         category: "Magnet Pokémon",
         description: "Formed by several MAGNEMITEs linked together. They frequently appear when sunspots flare up",
@@ -1853,8 +1740,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Sonicboom, Thundershock",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(83).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(83).unwrap(),
         name: "Farfetchd",
         category: "Wild duck Pokémon",
         description: "The sprig of green onions it holds is its weapon. It is used much like a metal sword",
@@ -1874,8 +1761,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Peck, Sand Attack",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(84).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(84).unwrap(),
         name: "Doduo",
         category: "Twin bird Pokémon",
         description: "A bird that makes up for its poor flying with its fast foot speed. Leaves giant footprints",
@@ -1895,8 +1782,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Peck",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(85).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(85).unwrap(),
         name: "Dodrio",
         category: "Triplebird Pokémon",
         description: "Uses its three brains to execute complex plans. While two heads sleep, one head stays awake",
@@ -1916,8 +1803,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Peck, Growl, Fury Attack",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(86).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(86).unwrap(),
         name: "Seel",
         category: "Sea lion Pokémon",
         description: "The protruding horn on its head is very hard. It is used for bashing through thick ice",
@@ -1937,8 +1824,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Headbutt",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(87).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(87).unwrap(),
         name: "Dewgong",
         category: "Sea lion Pokémon",
         description: "Stores thermal energy in its body. Swims at a steady 8 knots even in intensely cold waters",
@@ -1958,8 +1845,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Headbutt, Growl, Aurora Beam",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(88).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(88).unwrap(),
         name: "Grimer",
         category: "Sludge Pokémon",
         description: "Appears in filthy areas. Thrives by sucking up polluted sludge that is pumped out of factories",
@@ -1979,8 +1866,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Pound, Disable",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(89).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(89).unwrap(),
         name: "Muk",
         category: "Sludge Pokémon",
         description: "Thickly covered with a filthy, vile sludge. It is so toxic, even its footprints contain poison",
@@ -2000,8 +1887,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Pound, Disable, Poison Gas",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(90).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(90).unwrap(),
         name: "Shellder",
         category: "Bivalve Pokémon",
         description: "Its hard shell repels any kind of attack. It is vulnerable only when its shell is open",
@@ -2021,8 +1908,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Withdraw",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(91).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(91).unwrap(),
         name: "Cloyster",
         category: "Bivalve Pokémon",
         description: "When attacked, it launches its horns in quick volleys. Its innards have never been seen",
@@ -2042,8 +1929,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Withdraw, Supersonic, Clamp, Aurora Beam",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(92).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(92).unwrap(),
         name: "Gastly",
         category: "Gas Pokémon",
         description: "Almost invisible, this gaseous POKÉMON cloaks the target and puts it to sleep without notice",
@@ -2063,8 +1950,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Lick, Confuse Ray, Night Shade",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(93).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(93).unwrap(),
         name: "Haunter",
         category: "Gas Pokémon",
         description: "Because of its ability to slip through block walls, it is said to be from another dimension",
@@ -2084,8 +1971,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Lick, Confuse Ray, Night Shade",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(94).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(94).unwrap(),
         name: "Gengar",
         category: "Shadow Pokémon",
         description: "Under a full moon, this POKÉMON likes to mimic the shadows of people and laugh at their fright",
@@ -2105,8 +1992,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Lick, Confuse Ray, Night Shade",
         growth_rate: GrowthRate::MediumSlow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(95).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(95).unwrap(),
         name: "Onix",
         category: "Rock snake Pokémon",
         description: "As it grows, the stone portions of its body harden to become similar to a diamond, but colored black",
@@ -2126,8 +2013,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Screech",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(96).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(96).unwrap(),
         name: "Drowzee",
         category: "Hypnosis Pokémon",
         description: "Puts enemies to sleep then eats their dreams. Occasionally gets sick from eating bad dreams",
@@ -2147,8 +2034,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Pound, Hypnosis",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(97).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(97).unwrap(),
         name: "Hypno",
         category: "Hypnosis Pokémon",
         description: "When it locks eyes with an enemy, it will use a mix of PSI moves such as HYPNOSIS and CONFUSION",
@@ -2168,8 +2055,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Pound, Hypnosis, Disable, Confusion",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(98).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(98).unwrap(),
         name: "Krabby",
         category: "River crab Pokémon",
         description: "Its pincers are not only powerful weapons, they are used for balance when walking sideways",
@@ -2189,8 +2076,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Bubble, Leer",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(99).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(99).unwrap(),
         name: "Kingler",
         category: "Pincer Pokémon",
         description: "The large pincer has 10000 hp of crushing power. However, its huge size makes it unwieldy to use",
@@ -2210,8 +2097,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Bubble, Leer, Vicegrip",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(100).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(100).unwrap(),
         name: "Voltorb",
         category: "Ball Pokémon",
         description: "Usually found in power plants. Easily mistaken for a # BALL, they have zapped many people",
@@ -2231,8 +2118,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Screech",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(101).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(101).unwrap(),
         name: "Electrode",
         category: "Ball Pokémon",
         description: "It stores electric energy under very high pressure. It often explodes with little or no provocation",
@@ -2252,8 +2139,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Screech, Sonicboom",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(102).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(102).unwrap(),
         name: "Exeggcute",
         category: "Egg Pokémon",
         description: "Often mistaken for eggs. When disturbed, they quickly gather and attack in swarms",
@@ -2273,8 +2160,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Barrage, Hypnosis",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(103).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(103).unwrap(),
         name: "Exeggutor",
         category: "Coconut Pokémon",
         description: "Legend has it that on rare occasions, one of its heads will drop off and continue on as an EXEGGCUTE",
@@ -2294,8 +2181,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Barrage, Hypnosis",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(104).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(104).unwrap(),
         name: "Cubone",
         category: "Lonely Pokémon",
         description: "Because it never removes its skull helmet, no one has ever seen this POKÉMON's real face",
@@ -2315,8 +2202,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Bone Club, Growl",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(105).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(105).unwrap(),
         name: "Marowak",
         category: "Bonekeeper Pokémon",
         description: "The bone it holds is its key weapon. It throws the bone skillfully like a boomerang to KO targets",
@@ -2336,8 +2223,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Bone Club, Growl, Leer, Focus Energy",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(106).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(106).unwrap(),
         name: "Hitmonlee",
         category: "Kicking Pokémon",
         description: "When in a hurry, its legs lengthen progressively. It runs smoothly with extra long, loping strides",
@@ -2357,8 +2244,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Double Kick, Meditate",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(107).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(107).unwrap(),
         name: "Hitmonchan",
         category: "Punching Pokémon",
         description: "While apparently doing nothing, it fires punches in lightning fast volleys that are impossible to see",
@@ -2378,8 +2265,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Comet Punch, Agility",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(108).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(108).unwrap(),
         name: "Lickitung",
         category: "Licking Pokémon",
         description: "Its tongue can be extended like a chameleon's. It leaves a tingling sensation when it licks enemies",
@@ -2399,8 +2286,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Wrap, Supersonic",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(109).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(109).unwrap(),
         name: "Koffing",
         category: "Poison gas Pokémon",
         description: "Because it stores several kinds of toxic gases in its body, it is prone to exploding without warning",
@@ -2420,8 +2307,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Smog",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(110).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(110).unwrap(),
         name: "Weezing",
         category: "Poison gas Pokémon",
         description: "Where two kinds of poison gases meet, 2 KOFFINGs can fuse into a WEEZING over many years",
@@ -2441,8 +2328,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Smog, Sludge",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(111).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(111).unwrap(),
         name: "Rhyhorn",
         category: "Spikes Pokémon",
         description: "Its massive bones are 1000 times harder than human bones. It can easily knock a trailer flying",
@@ -2462,8 +2349,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Horn Attack",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(112).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(112).unwrap(),
         name: "Rhydon",
         category: "Drill Pokémon",
         description: "Protected by an armor-like hide, it is capable of living in molten lava of 3,600 degrees",
@@ -2483,8 +2370,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Horn Attack, Stomp, Tail Whip, Fury Attack",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(113).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(113).unwrap(),
         name: "Chansey",
         category: "Egg Pokémon",
         description: "A rare and elusive POKÉMON that is said to bring happiness to those who manage to get it",
@@ -2504,8 +2391,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Pound, Doubleslap",
         growth_rate: GrowthRate::Fast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(114).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(114).unwrap(),
         name: "Tangela",
         category: "Vine Pokémon",
         description: "The whole body is swathed with wide vines that are similar to seaweed. Its vines shake as it walks",
@@ -2525,8 +2412,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Constrict, Bind",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(115).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(115).unwrap(),
         name: "Kangaskhan",
         category: "Parent Pokémon",
         description: "The infant rarely ventures out of its mother's protective pouch until it is 3 years old",
@@ -2546,8 +2433,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Comet Punch, Rage",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(116).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(116).unwrap(),
         name: "Horsea",
         category: "Dragon Pokémon",
         description: "Known to shoot down flying bugs with precision blasts of ink from the surface of the water",
@@ -2567,8 +2454,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Bubble",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(117).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(117).unwrap(),
         name: "Seadra",
         category: "Dragon Pokémon",
         description: "Capable of swim- ming backwards by rapidly flapping its wing-like pectoral fins and stout tail",
@@ -2588,8 +2475,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Bubble, Smokescreen",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(118).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(118).unwrap(),
         name: "Goldeen",
         category: "Goldfish Pokémon",
         description: "Its tail fin billows like an elegant ballroom dress, giving it the nickname of the Water Queen",
@@ -2609,8 +2496,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Peck, Tail Whip",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(119).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(119).unwrap(),
         name: "Seaking",
         category: "Goldfish Pokémon",
         description: "In the autumn spawning season, they can be seen swimming powerfully up rivers and creeks",
@@ -2630,8 +2517,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Peck, Tail Whip, Supersonic",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(120).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(120).unwrap(),
         name: "Staryu",
         category: "Starshape Pokémon",
         description: "An enigmatic POKÉMON that can effortlessly regenerate any appendage it loses in battle",
@@ -2651,8 +2538,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(121).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(121).unwrap(),
         name: "Starmie",
         category: "Mysterious Pokémon",
         description: "Its central core glows with the seven colors of the rainbow. Some people value the core as a gem",
@@ -2672,8 +2559,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Water Gun, Harden",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(122).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(122).unwrap(),
         name: "MrMime",
         category: "Barrier Pokémon",
         description: "If interrupted while it is miming, it will slap around the offender with its broad hands",
@@ -2693,8 +2580,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Confusion, Barrier",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(123).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(123).unwrap(),
         name: "Scyther",
         category: "Mantis Pokémon",
         description: "With ninja-like agility and speed, it can create the illusion that there is more than one",
@@ -2714,8 +2601,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Quick Attack",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(124).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(124).unwrap(),
         name: "Jynx",
         category: "Humanshape Pokémon",
         description: "It seductively wiggles its hips as it walks. It can cause people to dance in unison with it",
@@ -2735,8 +2622,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Pound, Lovely Kiss",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(125).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(125).unwrap(),
         name: "Electabuzz",
         category: "Electric Pokémon",
         description: "Normally found near power plants, they can wander away and cause major blackouts in cities",
@@ -2756,8 +2643,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Quick Attack, Leer",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(126).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(126).unwrap(),
         name: "Magmar",
         category: "Spitfire Pokémon",
         description: "Its body always burns with an orange glow that enables it to hide perfectly among flames",
@@ -2777,8 +2664,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Ember",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(127).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(127).unwrap(),
         name: "Pinsir",
         category: "Stagbeetle Pokémon",
         description: "If it fails to crush the victim in its pincers, it will swing it around and toss it hard",
@@ -2798,8 +2685,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Vicegrip",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(128).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(128).unwrap(),
         name: "Tauros",
         category: "Wild bull Pokémon",
         description: "When it targets an enemy, it charges furiously while whipping its body with its long tails",
@@ -2819,8 +2706,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(129).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(129).unwrap(),
         name: "Magikarp",
         category: "Fish Pokémon",
         description: "In the distant past, it was somewhat stronger than the horribly weak descendants that exist today",
@@ -2840,8 +2727,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Splash",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(130).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(130).unwrap(),
         name: "Gyarados",
         category: "Atrocious Pokémon",
         description: "Rarely seen in the wild. Huge and vicious, it is capable of destroying entire cities in a rage",
@@ -2861,8 +2748,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Bite, Dragon Rage, Leer, Hydro Pump",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(131).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(131).unwrap(),
         name: "Lapras",
         category: "Transport Pokémon",
         description: "A POKÉMON that has been over-hunted almost to extinction. It can ferry people across the water",
@@ -2882,8 +2769,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Water Gun, Growl",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(132).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(132).unwrap(),
         name: "Ditto",
         category: "Transform Pokémon",
         description: "Capable of copying an enemy's genetic code to instantly transform itself into a duplicate of the enemy",
@@ -2903,8 +2790,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Transform",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(133).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(133).unwrap(),
         name: "Eevee",
         category: "Evolution Pokémon",
         description: "Its genetic code is irregular. It may mutate if it is exposed to radiation from element STONEs",
@@ -2926,8 +2813,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Sand Attack",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(134).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(134).unwrap(),
         name: "Vaporeon",
         category: "Bubble jet Pokémon",
         description: "Lives close to water. Its long tail is ridged with a fin which is often mistaken for a mermaid's",
@@ -2947,8 +2834,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Sand Attack, Quick Attack, Water Gun",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(135).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(135).unwrap(),
         name: "Jolteon",
         category: "Lightning Pokémon",
         description: "It accumulates negative ions in the atmosphere to blast out 10000 volt lightning bolts",
@@ -2968,8 +2855,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Sand Attack, Quick Attack, Thundershock",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(136).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(136).unwrap(),
         name: "Flareon",
         category: "Flame Pokémon",
         description: "When storing thermal energy in its body, its temperature could soar to over 1600 degrees",
@@ -2989,8 +2876,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Sand Attack, Quick Attack, Ember",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(137).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(137).unwrap(),
         name: "Porygon",
         category: "Virtual Pokémon",
         description: "A POKÉMON that consists entirely of programming code. Capable of moving freely in cyberspace",
@@ -3010,8 +2897,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Tackle, Sharpen, Conversion",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(138).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(138).unwrap(),
         name: "Omanyte",
         category: "Spiral Pokémon",
         description: "Although long extinct, in rare cases, it can be genetically resurrected from fossils",
@@ -3031,8 +2918,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Water Gun, Withdraw",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(139).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(139).unwrap(),
         name: "Omastar",
         category: "Spiral Pokémon",
         description: "A prehistoric POKÉMON that died out when its heavy shell made it impossible to catch prey",
@@ -3052,8 +2939,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Water Gun, Withdraw, Horn Attack",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(140).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(140).unwrap(),
         name: "Kabuto",
         category: "Shellfish Pokémon",
         description: "A POKÉMON that was resurrected from a fossil found in what was once the ocean floor eons ago",
@@ -3073,8 +2960,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Scratch, Harden",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(141).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(141).unwrap(),
         name: "Kabutops",
         category: "Shellfish Pokémon",
         description: "Its sleek shape is perfect for swimming. It slashes prey with its claws and drains the body fluids",
@@ -3094,8 +2981,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Scratch, Harden, Absorb",
         growth_rate: GrowthRate::MediumFast,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(142).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(142).unwrap(),
         name: "Aerodactyl",
         category: "Fossil Pokémon",
         description: "A ferocious, prehistoric POKÉMON that goes for the enemy's throat with its serrated saw-like fangs",
@@ -3115,8 +3002,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Wing Attack, Agility",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(143).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(143).unwrap(),
         name: "Snorlax",
         category: "Sleeping Pokémon",
         description: "Very lazy. Just eats and sleeps. As its rotund bulk builds, it becomes steadily more slothful",
@@ -3136,8 +3023,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Headbutt, Amnesia, Rest",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(144).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(144).unwrap(),
         name: "Articuno",
         category: "Freeze Pokémon",
         description: "A legendary bird POKÉMON that is said to appear to doomed people who are lost in icy mountains",
@@ -3157,8 +3044,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Peck, Ice Beam",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(145).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(145).unwrap(),
         name: "Zapdos",
         category: "Electric Pokémon",
         description: "A legendary bird POKÉMON that is said to appear from clouds while dropping enormous lightning bolts",
@@ -3178,8 +3065,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Thundershock, Drill Peck",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(146).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(146).unwrap(),
         name: "Moltres",
         category: "Flame Pokémon",
         description: "Known as the legendary bird of fire. Every flap of its wings creates a dazzling flash of flames",
@@ -3199,8 +3086,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Peck, Fire Spin",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(147).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(147).unwrap(),
         name: "Dratini",
         category: "Dragon Pokémon",
         description: "Long considered a mythical POKÉMON until recently when a small colony was found living underwater",
@@ -3220,8 +3107,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Wrap, Leer",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(148).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(148).unwrap(),
         name: "Dragonair",
         category: "Dragon Pokémon",
         description: "A mystical POKÉMON that exudes a gentle aura. Has the ability to change climate conditions",
@@ -3241,8 +3128,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Wrap, Leer, Thunder Wave",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(149).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(149).unwrap(),
         name: "Dragonite",
         category: "Dragon Pokémon",
         description: "An extremely rarely seen marine POKÉMON. Its intelligence is said to match that of humans",
@@ -3262,8 +3149,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Wrap, Leer, Thunder Wave, Agility",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(150).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(150).unwrap(),
         name: "Mewtwo",
         category: "Genetic Pokémon",
         description: "It was created by a scientist after years of horrific gene splicing and DNA engineering experiments",
@@ -3283,8 +3170,8 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
         level_one_moves: "Confusion, Disable, Swift, Psychic",
         growth_rate: GrowthRate::Slow,
     },
-    ThinPokedexEntry {
-        number: PokedexNumber::new(151).unwrap(),
+    PokédexEntry {
+        number: PokédexNumber::new(151).unwrap(),
         name: "Mew",
         category: "New specie Pokémon",
         description: "So rare that it is still said to be a mirage by many experts. Only a few people have seen it worldwide",
@@ -3306,7 +3193,7 @@ pub static ENTRIES: [ThinPokedexEntry; 151] = [
     },
 ];
 
-pub static POKEMON_NAMES: [&str; 151] = [
+pub static POKÉMON_NAMES: [&str; 151] = [
     "bulbasaur",
     "ivysaur",
     "venusaur",
@@ -3460,14 +3347,145 @@ pub static POKEMON_NAMES: [&str; 151] = [
     "mew",
 ];
 
-/// A Pokemon's number in the Pokedex.
+#[allow(unused)]
+#[derive(Clone, Default)]
+pub struct PokémonAutocomplete;
+
+impl Autocomplete for PokémonAutocomplete {
+    fn get_suggestions(&mut self, input: &str) -> Result<Vec<String>, CustomUserError> {
+        let input = input.to_lowercase();
+        Ok(POKÉMON_NAMES
+            .iter()
+            // .filter(|name| name.to_lowercase().starts_with(&input))
+            .filter(|name| name.to_lowercase().contains(&input))
+            .take(10)
+            .map(|name| title_case(name))
+            .collect())
+    }
+
+    fn get_completion(
+        &mut self,
+        input: &str,
+        highlighted_suggestion: Option<String>,
+    ) -> Result<Replacement, CustomUserError> {
+        // Tab on a highlighted suggestion -> use it.
+        if let Some(s) = highlighted_suggestion {
+            return Ok(Replacement::Some(s));
+        }
+        // Otherwise, complete only if exactly one name matches.
+        let matches = self.get_suggestions(input)?;
+        Ok(match matches.as_slice() {
+            [only] => Replacement::Some(only.clone()),
+            _ => Replacement::None,
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum PokédexEntryOrQuit {
+    Quit,
+    PokédexEntry(PokédexEntry),
+}
+
+#[allow(unused)]
+pub fn prompt_pokemon() -> InquireResult<PokédexEntryOrQuit> {
+    let input = Text::new("Which Pokémon?")
+        .with_help_message("Type 'quit' or 'exit' to quit the program")
+        .with_autocomplete(PokémonAutocomplete)
+        .with_validator(|input: &str| {
+            let is_name = POKÉMON_NAMES
+                .iter()
+                .any(|n| n.eq_ignore_ascii_case(input.trim()));
+            let is_quit = input.eq_ignore_ascii_case("quit") || input.eq_ignore_ascii_case("exit");
+            if is_name || is_quit {
+                Ok(Validation::Valid)
+            } else {
+                Ok(Validation::Invalid("Not a valid Pokémon name.".into()))
+            }
+        })
+        .prompt()?;
+    // .map(|name| name_to_number(&name.to_lowercase()).unwrap())
+    // .map(|name| POKÉDEX_ENTRIES[name])
+
+    if ["quit", "exit"].contains(&input.as_str()) {
+        Ok(PokédexEntryOrQuit::Quit)
+    } else {
+        let name = input.to_lowercase();
+        let pokédex_number = name_to_number(&name).unwrap();
+        let pokédex_entry = POKÉDEX_ENTRIES[pokédex_number];
+        Ok(PokédexEntryOrQuit::PokédexEntry(pokédex_entry))
+    }
+}
+
+pub fn name_to_number(name: &str) -> Result<PokédexNumber> {
+    let n = POKÉMON_NAMES
+        .iter()
+        .position(|&x| x == name)
+        .context("invalid name")?;
+    Ok(PokédexNumber::new((n as u8) + 1).unwrap())
+}
+
+pub fn title_case(s: &str) -> String {
+    let mut chars = s.chars();
+    match chars.next() {
+        Some(c) => c.to_uppercase().collect::<String>() + &chars.as_str().to_lowercase(),
+        None => String::new(),
+    }
+}
+
+pub fn strip_ansi(s: &str) -> String {
+    let mut out = String::new();
+    let mut chars = s.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\x1b' && chars.peek() == Some(&'[') {
+            chars.next();
+            while let Some(&n) = chars.peek() {
+                chars.next();
+                if n.is_ascii_alphabetic() {
+                    break;
+                }
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// The visible width in characters. Ignores invisible characters and ANSII escape codes.
+pub fn visible_width(s: &str) -> usize {
+    strip_ansi(s).width()
+}
+
+pub fn side_by_side_strings(left: &str, right: &str, gap: usize) -> Result<String> {
+    let left_lines: Vec<&str> = left.lines().collect();
+    let right_lines: Vec<&str> = right.lines().collect();
+
+    let width = left_lines
+        .iter()
+        .map(|l| visible_width(l))
+        .max()
+        .unwrap_or(0);
+    let height = left_lines.len().max(right_lines.len());
+
+    let mut out = String::new();
+    for i in 0..height {
+        let l = left_lines.get(i).copied().unwrap_or("");
+        let r = right_lines.get(i).copied().unwrap_or("");
+        let pad = width - visible_width(l) + gap;
+        writeln!(&mut out, "{}{}{}", l, " ".repeat(pad), r)?;
+    }
+    Ok(out)
+}
+
+/// A Pokémon's number in the Pokedex.
 /// Greater than 0 and less than 152.
 #[derive(Debug, Clone, Copy)]
-pub struct PokedexNumber {
+pub struct PokédexNumber {
     n: u8,
 }
 
-impl PokedexNumber {
+impl PokédexNumber {
     #[must_use]
     pub const fn new(n: u8) -> Option<Self> {
         if n > 0 && n < 152 {
@@ -3484,30 +3502,30 @@ impl PokedexNumber {
     #[must_use]
     #[allow(clippy::cast_possible_truncation)]
     pub fn try_from_name(name: &str) -> Option<Self> {
-        let index = POKEMON_NAMES.iter().position(|&x| x == name)?;
+        let index = POKÉMON_NAMES.iter().position(|&x| x == name)?;
         Self::new(index as u8 + 1)
     }
 }
 
-impl From<PokedexNumber> for usize {
-    fn from(value: PokedexNumber) -> Self {
+impl From<PokédexNumber> for usize {
+    fn from(value: PokédexNumber) -> Self {
         Self::from(value.n - 1)
     }
 }
 
-impl<T> Index<PokedexNumber> for [T; 151]
+impl<T> Index<PokédexNumber> for [T; 151]
 where
     Self: Index<usize, Output = T>,
 {
     type Output = T;
 
-    fn index(&self, index: PokedexNumber) -> &Self::Output {
+    fn index(&self, index: PokédexNumber) -> &Self::Output {
         // A Pokedex number maps to an integer in the range 0..151 which is always a valid index for this array size.
         unsafe { self.get_unchecked(usize::from(index)) }
     }
 }
 
-impl std::fmt::Display for PokedexNumber {
+impl std::fmt::Display for PokédexNumber {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{:03}", self.n)
     }
@@ -3634,334 +3652,9 @@ impl FromStr for GrowthRate {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum FatEvolution {
-    Level {
-        level: u8,
-        species: String,
-    },
-    Item {
-        item: String,
-        min_level: u8,
-        species: String,
-    },
-    Trade {
-        min_level: u8,
-        species: String,
-    },
-}
-
-impl std::fmt::Display for FatEvolution {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            FatEvolution::Level { level, species } => {
-                let species = title_case(species);
-                write!(f, "Evolves into {species} at level {level}")
-            }
-            FatEvolution::Item {
-                item,
-                min_level,
-                species,
-            } => {
-                let species = title_case(species);
-                write!(
-                    f,
-                    "Evolves into {species} while holding {item} and at least level {min_level}"
-                )
-            }
-            FatEvolution::Trade { min_level, species } => {
-                let species = title_case(species);
-                write!(
-                    f,
-                    "Evolves when traded into {species} at level {min_level} or higher."
-                )
-            }
-        }
-    }
-}
-
-#[derive(Debug, Clone)]
-pub struct PokedexEntry {
-    pub number: PokedexNumber,
-    pub name: String,
-    pub category: String,
-    pub description: String,
-    pub types: (Type, Option<Type>),
-    pub evolutions: Vec<FatEvolution>,
-    pub height_feet: u8,
-    pub height_inches: u8,
-    pub weight_pounds: f32,
-    pub hp: u8,
-    pub attack: u8,
-    pub defense: u8,
-    pub speed: u8,
-    pub special: u8,
-    pub catch_rate: u8,
-    pub base_exp: u8,
-    pub tm_hm_moves: String,
-    pub level_one_moves: (String, Option<String>, Option<String>, Option<String>),
-    pub growth_rate: GrowthRate,
-}
-
-impl PokedexEntry {
-    pub fn show_beside_sprite(&self) -> Result<()> {
-        let self_str = self.to_string();
-        let number = self.number;
-        let sprite = Sprite::color_fronts_iter()
-            .nth(usize::from(number))
-            .unwrap()
-            .to_string();
-
-        println!(
-            "{}",
-            side_by_side_strings(&sprite.to_string(), &self_str, 2)?
-        );
-        Ok(())
-    }
-
-    pub fn number_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "NUMBER".style(label_style), self.number)
-    }
-
-    pub fn name_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "NAME".style(label_style), self.name)
-    }
-
-    pub fn category_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "CATEGORY".style(label_style), self.category)
-    }
-
-    pub fn description_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "DESCRIPTION".style(label_style), self.description)
-    }
-
-    pub fn type_string(&self, label_style: Style) -> String {
-        let (t1, maybe_t2) = self.types;
-        if let Some(t2) = maybe_t2 {
-            format!("{}: {t1} {t2}", "TYPE".style(label_style))
-        } else {
-            format!("{}: {t1}", "TYPE".style(label_style))
-        }
-    }
-
-    pub fn type_string_unformatted(&self) -> String {
-        let (t1, maybe_t2) = self.types;
-        if let Some(t2) = maybe_t2 {
-            format!("{}: {} {}", "TYPE", t1.as_str(), t2.as_str())
-        } else {
-            format!("{}: {}", "TYPE", t1.as_str())
-        }
-    }
-
-    pub fn evolutions_string(&self, label_style: Style) -> String {
-        fn format_multiple(mut v: Vec<String>) -> String {
-            let mut out = String::new();
-            writeln!(&mut out, "1. {}", v.pop().unwrap()).unwrap();
-
-            // tab in rest
-
-            let lines = v
-                .iter()
-                .enumerate()
-                .map(|(i, e)| {
-                    let pre_padding = " ".repeat(12);
-                    format!("{pre_padding}{}. {e}", i + 2)
-                })
-                .collect_vec();
-            writeln!(&mut out, "{}", lines.join("\n")).unwrap();
-            out
-        }
-
-        if self.evolutions.is_empty() {
-            return format!("{}: ", "EVOLUTIONS".style(label_style));
-        }
-
-        // handle multiple versus one
-        // ONE
-        if self.evolutions.len() == 1 {
-            format!(
-                "{}: {}",
-                "EVOLUTIONS".style(label_style),
-                self.evolutions[0]
-            )
-        } else {
-            let f = format_multiple(self.evolutions.iter().map(ToString::to_string).collect());
-            let mut s = format!("{}: {}", "EVOLUTIONS".style(label_style), f);
-            s = s.trim_end().to_string();
-            s
-        }
-    }
-
-    pub fn height_string(&self, label_style: Style) -> String {
-        format!(
-            "{}: {}' {}\"",
-            "HEIGHT".style(label_style),
-            self.height_feet,
-            self.height_inches
-        )
-    }
-
-    pub fn weight_string(&self, label_style: Style) -> String {
-        format!(
-            "{}: {} lbs",
-            "WEIGHT".style(label_style),
-            self.weight_pounds
-        )
-    }
-
-    pub fn hp_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "HP".style(label_style), self.hp)
-    }
-
-    pub fn attack_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "ATTACK".style(label_style), self.attack)
-    }
-
-    pub fn defense_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "DEFENSE".style(label_style), self.defense)
-    }
-
-    pub fn speed_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "SPEED".style(label_style), self.speed)
-    }
-
-    pub fn special_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "SPECIAL".style(label_style), self.special)
-    }
-
-    pub fn catch_rate_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "CATCH RATE".style(label_style), self.catch_rate)
-    }
-
-    pub fn base_exp_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "BASE EXP".style(label_style), self.base_exp)
-    }
-
-    pub fn tm_hm_moves_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "TM/HM MOVES".style(label_style), self.tm_hm_moves)
-    }
-
-    pub fn level_one_moves_string(&self, label_style: Style) -> String {
-        let mut out = String::new();
-        let (move1, move2, move3, move4) = &self.level_one_moves;
-        let mut moves = vec![move1.to_string()];
-        for e in [move2, move3, move4] {
-            if let Some(m) = e
-                && m != "No Move"
-            {
-                moves.push(m.to_string());
-            };
-        }
-        writeln!(
-            &mut out,
-            "{}: {}",
-            "LEVEL 1 MOVES".style(label_style),
-            moves.join(", ")
-        )
-        .unwrap();
-        out = out.trim_end().to_string();
-        out
-    }
-
-    pub fn growth_rate_string(&self, label_style: Style) -> String {
-        format!(
-            "{}: {:?}",
-            "GROWTH RATE".style(label_style),
-            self.growth_rate
-        )
-    }
-
-    pub fn as_unformatted_string(&self) -> String {
-        let label_style = Style::new();
-        let mut out = String::new();
-        writeln!(&mut out, "{}", self.name_string(label_style)).unwrap();
-        writeln!(&mut out, "{}", self.number_string(label_style)).unwrap();
-        writeln!(&mut out, "{}", self.category_string(label_style)).unwrap();
-        writeln!(&mut out, "{}", self.description_string(label_style)).unwrap();
-        writeln!(&mut out, "{}", self.type_string(label_style)).unwrap();
-        writeln!(&mut out, "{}", self.evolutions_string(label_style)).unwrap();
-        writeln!(&mut out, "{}", self.height_string(label_style)).unwrap();
-        writeln!(&mut out, "{}", self.weight_string(label_style)).unwrap();
-        writeln!(&mut out, "{}", self.hp_string(label_style)).unwrap();
-        writeln!(&mut out, "{}", self.attack_string(label_style)).unwrap();
-        writeln!(&mut out, "{}", self.defense_string(label_style)).unwrap();
-        writeln!(&mut out, "{}", self.speed_string(label_style)).unwrap();
-        writeln!(&mut out, "{}", self.special_string(label_style)).unwrap();
-        writeln!(&mut out, "{}", self.catch_rate_string(label_style)).unwrap();
-        writeln!(&mut out, "{}", self.base_exp_string(label_style)).unwrap();
-        writeln!(&mut out, "{}", self.tm_hm_moves_string(label_style)).unwrap();
-        writeln!(&mut out, "{}", self.level_one_moves_string(label_style)).unwrap();
-        writeln!(&mut out, "{}", self.growth_rate_string(label_style)).unwrap();
-        out
-    }
-
-    pub fn print_valid_rust(&self) {
-        // {{19 FIELDS TOTAL}}
-        println!("ThinPokedexEntry {{");
-        println!("number: PokedexNumber::new({}).unwrap(),", self.number.n());
-        println!("name: \"{}\",", self.name);
-        println!("category: \"{}\",", self.category);
-        println!("description: \"{}\",", self.description);
-
-        let type1 = self.types.0.as_str();
-        let type2 = match self.types.1 {
-            Some(t) => format!("Some(Type::{})", t.as_str()),
-            None => "None".to_string(),
-        };
-        println!("types: (Type::{type1},{type2}),");
-
-        let mut evolutions_string = self.evolutions_string(Style::new());
-        evolutions_string = evolutions_string.trim_prefix("EVOLUTIONS: ").to_string();
-        println!("evolutions: \"{}\",", evolutions_string);
-        println!("height_feet: {},", self.height_feet);
-        println!("height_inches: {},", self.height_inches);
-        println!("weight_pounds: {}f32,", self.weight_pounds);
-        println!("hp: {},", self.hp);
-        println!("attack:{},", self.attack);
-        println!("defense:{},", self.defense);
-        println!("speed:{},", self.speed);
-        println!("special:{},", self.special);
-        println!("catch_rate:{},", self.catch_rate);
-        println!("base_exp:{},", self.base_exp);
-        println!("tm_hm_moves:\"{}\",", self.tm_hm_moves);
-
-        let mut lom = self.level_one_moves_string(Style::new());
-        lom = lom.trim_prefix("LEVEL 1 MOVES: ").to_string();
-        println!("level_one_moves:\"{lom}\",",);
-        println!("growth_rate: GrowthRate::{:?},", self.growth_rate);
-        println!("}}");
-    }
-}
-
-impl std::fmt::Display for PokedexEntry {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let label_style = Style::new().yellow().on_black();
-        writeln!(f, "{}", self.name_string(label_style))?;
-        writeln!(f, "{}", self.number_string(label_style))?;
-        writeln!(f, "{}", self.category_string(label_style))?;
-        writeln!(f, "{}", self.description_string(label_style))?;
-        writeln!(f, "{}", self.type_string(label_style))?;
-        writeln!(f, "{}", self.evolutions_string(label_style))?;
-        writeln!(f, "{}", self.height_string(label_style))?;
-        writeln!(f, "{}", self.weight_string(label_style))?;
-        writeln!(f, "{}", self.hp_string(label_style))?;
-        writeln!(f, "{}", self.attack_string(label_style))?;
-        writeln!(f, "{}", self.defense_string(label_style))?;
-        writeln!(f, "{}", self.speed_string(label_style))?;
-        writeln!(f, "{}", self.special_string(label_style))?;
-        writeln!(f, "{}", self.catch_rate_string(label_style))?;
-        writeln!(f, "{}", self.base_exp_string(label_style))?;
-        writeln!(f, "{}", self.tm_hm_moves_string(label_style))?;
-        writeln!(f, "{}", self.level_one_moves_string(label_style))?;
-        writeln!(f, "{}", self.growth_rate_string(label_style))?;
-
-        Ok(())
-    }
-}
-
 #[derive(Debug, Clone, Copy)]
-pub struct ThinPokedexEntry {
-    pub number: PokedexNumber,
+pub struct PokédexEntry {
+    pub number: PokédexNumber,
     pub name: &'static str,
     pub category: &'static str,
     pub description: &'static str,
@@ -3982,20 +3675,76 @@ pub struct ThinPokedexEntry {
     pub growth_rate: GrowthRate,
 }
 
-impl ThinPokedexEntry {
+fn wrap_text(text: &str, max_width: usize) -> String {
+    let mut lines = Vec::new();
+    let mut current_line = String::new();
+    let mut current_width = 0;
+
+    for word in text.split_whitespace() {
+        let word_width = word.chars().count();
+
+        if current_width == 0 {
+            // Start a new line with the word, even if the word itself exceeds max_width
+            current_line.push_str(word);
+            current_width = word_width;
+        } else if current_width + 1 + word_width <= max_width {
+            // Word fits on the current line with a preceding space
+            current_line.push(' ');
+            current_line.push_str(word);
+            current_width += 1 + word_width;
+        } else {
+            // Push the completed line and start a new one
+            lines.push(current_line);
+            current_line = String::from(word);
+            current_width = word_width;
+        }
+    }
+
+    if !current_line.is_empty() {
+        lines.push(current_line);
+    }
+
+    lines.join("\n")
+}
+
+impl PokédexEntry {
+    pub fn sprite(&self) -> Sprite {
+        Sprite::color_fronts_iter()
+            .nth(usize::from(self.number))
+            .unwrap()
+    }
+
     pub fn show_beside_sprite(&self) -> Result<()> {
         let self_str = self.to_string();
-        let number = self.number;
-        let sprite = Sprite::color_fronts_iter()
-            .nth(usize::from(number))
-            .unwrap()
-            .to_string();
-
+        let sprite = self.sprite().to_string();
         println!(
             "{}",
             side_by_side_strings(&sprite.to_string(), &self_str, 2)?
         );
         Ok(())
+    }
+
+    pub fn format_long_string(&self, label: &str, text: &str) -> String {
+        let terminal_width: usize = crossterm::terminal::size().unwrap().0.into();
+        let sprite_width: usize = self.sprite().width().try_into().unwrap();
+        let wrapped_text: String = wrap_text(text, (terminal_width - sprite_width) - 2);
+        let mut out: String = String::new();
+
+        for (i, line) in wrapped_text.lines().enumerate() {
+            if i == 0 {
+                out.push_str(line);
+                out.push('\n');
+            } else {
+                // tab in lines after the first.
+                let spaces = " ".repeat(visible_width(label) + 2);
+                out.push_str(&(spaces + line));
+                out.push('\n');
+            }
+        }
+        if out.ends_with('\n') {
+            out.pop().unwrap();
+        }
+        out
     }
 
     pub fn number_string(&self, label_style: Style) -> String {
@@ -4011,7 +3760,13 @@ impl ThinPokedexEntry {
     }
 
     pub fn description_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "DESCRIPTION".style(label_style), self.description)
+        let label = "DESCRIPTION".style(label_style);
+
+        format!(
+            "{}: {}",
+            label,
+            self.format_long_string(&label.to_string(), self.description)
+        )
     }
 
     pub fn type_string(&self, label_style: Style) -> String {
@@ -4078,7 +3833,13 @@ impl ThinPokedexEntry {
     }
 
     pub fn tm_hm_moves_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "TM/HM MOVES".style(label_style), self.tm_hm_moves)
+        let label = "TM/HM MOVES".style(label_style);
+
+        format!(
+            "{}: {}",
+            label,
+            self.format_long_string(&label.to_string(), self.tm_hm_moves)
+        )
     }
 
     pub fn growth_rate_string(&self, label_style: Style) -> String {
@@ -4094,15 +3855,16 @@ impl ThinPokedexEntry {
     }
 
     pub fn level_one_moves_string(&self, label_style: Style) -> String {
+        let label = "LEVEL 1 MOVES".style(label_style);
         format!(
             "{}: {}",
-            "LEVEL 1 MOVES".style(label_style),
-            self.level_one_moves
+            label,
+            self.format_long_string(&label.to_string(), self.level_one_moves)
         )
     }
 }
 
-impl std::fmt::Display for ThinPokedexEntry {
+impl std::fmt::Display for PokédexEntry {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let label_style = Style::new().yellow().on_black();
         writeln!(f, "{}", self.name_string(label_style))?;

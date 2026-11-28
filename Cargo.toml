@@ -3,7 +3,7 @@ name = "mewdex-lib"
 version = "0.1.0"
 edition = "2024"
 authors = ["Beetle <drquinsey@gmail.com>"]
-description = "a CLI Pokedex for generation 1 pokemon games."
+description = "a CLI Pokédex for generation 1 pokemon games."
 license = "MIT"
 
 [lints.clippy]
@@ -17,6 +17,7 @@ enum_glob_use = { level = "deny", priority = -2 }
 anyhow = "1.0.105"
 braille-img = "0.2.0"
 clap = {version = "4.6.10", features = ["derive"]}
+crossterm = "0.29.0"
 image = { version = "0.25.9", default-features = false, features=["png"] }
 inquire = "0.9.4"
 itertools = "0.14.0"

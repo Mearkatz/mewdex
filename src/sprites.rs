@@ -2,7 +2,7 @@ use anyhow::Result;
 use braille_img::{Config, DitherMode};
 use image::{DynamicImage, ImageFormat, ImageResult, load_from_memory_with_format};
 
-use crate::{PokedexNumber, side_by_side_strings, sprites};
+use crate::{PokédexNumber, side_by_side_strings, sprites};
 
 /// Contains all the Pokemon sprites as PNG images.
 /// The images have been stored as byte slices but can be trivially converted
@@ -1029,7 +1029,7 @@ impl Sprite {
 
     /// Returns a Pokemon's color front sprite given its `PokedexNumber`.
     #[allow(clippy::missing_errors_doc)]
-    pub fn color_front(index: PokedexNumber, threshold: u8) -> ImageResult<Self> {
+    pub fn color_front(index: PokédexNumber, threshold: u8) -> ImageResult<Self> {
         Self::try_from_bytes(sprites::raw::COLOR_FRONTS[index], threshold)
     }
 
@@ -1039,7 +1039,7 @@ impl Sprite {
 
     /// Returns a Pokemon's gray front sprite given its `PokedexNumber`.
     #[allow(clippy::missing_errors_doc)]
-    pub fn gray_front(index: PokedexNumber, threshold: u8) -> ImageResult<Self> {
+    pub fn gray_front(index: PokédexNumber, threshold: u8) -> ImageResult<Self> {
         Self::try_from_bytes(raw::GRAY_FRONTS[index], threshold)
     }
 
@@ -1049,7 +1049,7 @@ impl Sprite {
 
     /// Returns a Pokemon's color back sprite given its `PokedexNumber`.
     #[allow(clippy::missing_errors_doc)]
-    pub fn color_back(index: PokedexNumber, threshold: u8) -> ImageResult<Self> {
+    pub fn color_back(index: PokédexNumber, threshold: u8) -> ImageResult<Self> {
         Self::try_from_bytes(raw::COLOR_BACKS[index], threshold)
     }
 
@@ -1059,7 +1059,7 @@ impl Sprite {
 
     /// Returns a Pokemon's color transparent front sprite given its `PokedexNumber`.
     #[allow(clippy::missing_errors_doc)]
-    pub fn color_transparent_front(index: PokedexNumber, threshold: u8) -> ImageResult<Self> {
+    pub fn color_transparent_front(index: PokédexNumber, threshold: u8) -> ImageResult<Self> {
         Self::try_from_bytes(raw::COLOR_TRANSPARENT_FRONTS[index], threshold)
     }
 
@@ -1069,7 +1069,7 @@ impl Sprite {
 
     /// Returns a Pokemon's color transparent back sprite given its `PokedexNumber`.
     #[allow(clippy::missing_errors_doc)]
-    pub fn color_transparent_back(index: PokedexNumber, threshold: u8) -> ImageResult<Self> {
+    pub fn color_transparent_back(index: PokédexNumber, threshold: u8) -> ImageResult<Self> {
         Self::try_from_bytes(raw::COLOR_TRANSPARENT_BACKS[index], threshold)
     }
 
@@ -1079,7 +1079,7 @@ impl Sprite {
 
     /// Returns a Pokemon's gray back sprite given its `PokedexNumber`.
     #[allow(clippy::missing_errors_doc)]
-    pub fn gray_back(index: PokedexNumber, threshold: u8) -> ImageResult<Self> {
+    pub fn gray_back(index: PokédexNumber, threshold: u8) -> ImageResult<Self> {
         Self::try_from_bytes(raw::GRAY_BACKS[index], threshold)
     }
 

@@ -1,6 +1,8 @@
 use anyhow::Result;
 use clap::{Parser, builder::PossibleValuesParser};
-use mewdex_lib::{ENTRIES, POKEMON_NAMES, name_to_number, prompt_pokemon_name};
+use mewdex_lib::{
+    POKÉDEX_ENTRIES, POKÉMON_NAMES, PokédexEntryOrQuit, name_to_number, prompt_pokemon,
+};
 
 /// Look up a first-generation Pokémon.
 #[derive(clap::Parser)]
@@ -10,7 +12,7 @@ use mewdex_lib::{ENTRIES, POKEMON_NAMES, name_to_number, prompt_pokemon_name};
 struct Cli {
     /// Name of the Pokémon (case-insensitive)
     #[arg(
-        value_parser = PossibleValuesParser::new(POKEMON_NAMES),
+        value_parser = PossibleValuesParser::new(POKÉMON_NAMES),
         ignore_case = true,
         hide_possible_values = true,
     )]
@@ -19,18 +21,22 @@ struct Cli {
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
-    let name = match cli.name {
-        Some(name) => name.to_lowercase(),
-        None => prompt_pokemon_name()?,
-    };
+    // Name passed by command line argument.
+    // Just parse it and return immediately.
+    if let Some(name) = cli.name.map(|x| x.to_lowercase()) {
+        let entry = &POKÉDEX_ENTRIES[name_to_number(&name).unwrap()];
+        entry.show_beside_sprite()?;
+        return Ok(());
+    }
 
-    // for name in POKEMON_NAMES {
-    //     let entry = &ENTRIES[name_to_number(name).unwrap()];
-    //     entry.show_beside_sprite()?;
-    // }
-
-    let entry = &ENTRIES[name_to_number(&name).unwrap()];
-    entry.show_beside_sprite()?;
-
+    // Looping prompt where entering "quit" or "exit" quits.
+    loop {
+        match prompt_pokemon()? {
+            PokédexEntryOrQuit::Quit => break,
+            PokédexEntryOrQuit::PokédexEntry(pokédex_entry) => {
+                pokédex_entry.show_beside_sprite()?;
+            }
+        }
+    }
     Ok(())
 }

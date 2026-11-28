@@ -721,6 +721,7 @@ dependencies = [
  "anyhow",
  "braille-img",
  "clap",
+ "crossterm",
  "image",
  "inquire",
  "itertools",
