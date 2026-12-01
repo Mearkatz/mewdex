@@ -16,7 +16,6 @@ pub const POKÉMON_WORD_TITLECASE: &str = "Pokémon";
 pub const POKÉMON_WORD_UPPERCASE: &str = "POKÉMON";
 
 #[rustfmt::skip]
-
 pub static POKÉDEX_ENTRIES: [PokédexEntry; 151] = [
     PokédexEntry {
         number: PokédexNumber::new(1).unwrap(),
@@ -3548,6 +3547,26 @@ pub enum Type {
     Psychic,
     Ice,
     Dragon,
+}
+
+impl Type {
+    pub const VARIANTS: [Self; 15] = [
+        Self::Normal,
+        Self::Fighting,
+        Self::Flying,
+        Self::Poison,
+        Self::Ground,
+        Self::Rock,
+        Self::Bug,
+        Self::Ghost,
+        Self::Fire,
+        Self::Water,
+        Self::Grass,
+        Self::Electric,
+        Self::Psychic,
+        Self::Ice,
+        Self::Dragon,
+    ];
 }
 
 impl FromStr for Type {
