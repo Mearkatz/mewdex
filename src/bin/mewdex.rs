@@ -1,7 +1,7 @@
 use anyhow::Result;
 use clap::{Parser, builder::PossibleValuesParser};
 use mewdex_lib::{
-    POKÉDEX_ENTRIES, POKÉMON_NAMES, PokédexEntryOrQuit, Type, name_to_number, prompt_pokemon,
+    POKÉDEX_ENTRIES, POKÉMON_NAMES, PokédexEntryOrQuit, name_to_number, prompt_pokemon,
 };
 
 /// Look up a first-generation Pokémon.
