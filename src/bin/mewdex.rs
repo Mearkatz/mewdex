@@ -4,7 +4,7 @@ use mewdex_lib::{
     POKÉDEX_ENTRIES, POKÉMON_NAMES, PokédexEntryOrQuit, name_to_number, prompt_pokemon,
 };
 
-/// Look up a first-generation Pokémon.
+/// Look up a Pokémon by command line argument.
 #[derive(clap::Parser)]
 #[command(name = "MewDex")]
 #[command(about)]
