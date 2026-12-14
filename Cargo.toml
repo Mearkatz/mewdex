@@ -8,20 +8,24 @@ license = "MIT"
 
 [lints.clippy]
 enum_glob_use = { level = "deny", priority = -2 }
-# pedantic = { level = "deny", priority = -3 }
-# nursery = { level = "deny", priority = -4 }
-# unwrap_used = { level = "deny", priority = -5 }
-# expect_used = { level = "deny", priority = -6 }
+pedantic = { level = "deny", priority = -3 }
+nursery = { level = "deny", priority = -4 }
 
 [dependencies]
 anyhow = "1.0.105"
-braille-img = "0.2.0"
 clap = {version = "4.6.10", features = ["derive"]}
 crossterm = "0.29.0"
-image = { version = "0.25.9", default-features = false, features=["png"] }
+half = "2.7.1" # adds f16 type
+heck = "0.5.0" # Case conversion
+
+# Temporarily removed since images are stored as strings.
+# image = { version = "0.25.9", default-features = false, features=["png"] }
+# braille-img = "0.2.0"
+
 inquire = "0.9.4"
-itertools = "0.14.0"
-owo-colors = "4.4.0"
+owo-colors = {version="4.4.0", features = ["supports-color"]}
+strip-ansi-escapes = "0.2.1"
+supports-color = "3.0.2"
 unicode-width = "0.2.3"
 
 
