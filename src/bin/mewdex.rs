@@ -1,8 +1,6 @@
 use anyhow::Result;
 use clap::{Parser, builder::PossibleValuesParser};
-use mewdex_lib::{
-    POKÉDEX_ENTRIES, POKÉMON_NAMES, PokédexEntryOrQuit, name_to_number, prompt_pokemon,
-};
+use mewdex_lib::{POKÉMON_NAMES, PokédexEntry, PokédexEntryOrQuit, prompt_pokémon};
 
 /// Look up a Pokémon by command line argument.
 #[derive(clap::Parser)]
@@ -19,12 +17,14 @@ struct Cli {
     name: Option<String>,
 }
 
+#[allow(clippy::unwrap_used, clippy::expect_used)]
 fn main() -> Result<()> {
     let cli = Cli::parse();
     // Name passed by command line argument.
     // Just parse it and return immediately.
     if let Some(name) = cli.name.map(|x| x.to_lowercase()) {
-        let entry = &POKÉDEX_ENTRIES[name_to_number(&name).unwrap()];
+        // Shouldn't panic since we check that the name is valid when we call `Cli::parse()`.
+        let entry = PokédexEntry::try_from_name(&name).unwrap();
         entry.show_beside_sprite()?;
         return Ok(());
     }
