@@ -17,11 +17,6 @@ clap = {version = "4.6.10", features = ["derive"]}
 crossterm = "0.29.0"
 half = "2.7.1" # adds f16 type
 heck = "0.5.0" # Case conversion
-
-# Temporarily removed since images are stored as strings.
-# image = { version = "0.25.9", default-features = false, features=["png"] }
-# braille-img = "0.2.0"
-
 inquire = "0.9.4"
 owo-colors = {version="4.4.0", features = ["supports-color"]}
 strip-ansi-escapes = "0.2.1"
