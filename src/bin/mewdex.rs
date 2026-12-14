@@ -31,7 +31,7 @@ fn main() -> Result<()> {
 
     // Looping prompt where entering "quit" or "exit" quits.
     loop {
-        match prompt_pokemon()? {
+        match prompt_pokémon()? {
             PokédexEntryOrQuit::Quit => break,
             PokédexEntryOrQuit::PokédexEntry(pokédex_entry) => {
                 pokédex_entry.show_beside_sprite()?;
