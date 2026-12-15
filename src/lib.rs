@@ -408,33 +408,6 @@ impl Type {
     ];
 }
 
-impl FromStr for Type {
-    type Err = anyhow::Error;
-
-    fn from_str(s: &str) -> std::prelude::v1::Result<Self, Self::Err> {
-        let s = s.to_uppercase();
-        match s.as_str() {
-            "NORMAL" => Ok(Self::Normal),
-            "FIGHTING" => Ok(Self::Fighting),
-            "FLYING" => Ok(Self::Flying),
-            "POISON" => Ok(Self::Poison),
-            "GROUND" => Ok(Self::Ground),
-            "ROCK" => Ok(Self::Rock),
-            "BUG" => Ok(Self::Bug),
-            "GHOST" => Ok(Self::Ghost),
-            "FIRE" => Ok(Self::Fire),
-            "WATER" => Ok(Self::Water),
-            "GRASS" => Ok(Self::Grass),
-            "ELECTRIC" => Ok(Self::Electric),
-            "PSYCHIC_TYPE" => Ok(Self::Psychic),
-            "ICE" => Ok(Self::Ice),
-            "DRAGON" => Ok(Self::Dragon),
-            _ => Err(anyhow!("String doesn't match any Type")),
-        }
-    }
-}
-
-impl Type {
     pub fn as_str(self) -> &'static str {
         match self {
             Type::Normal => "Normal",
