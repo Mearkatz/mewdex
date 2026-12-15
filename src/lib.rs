@@ -253,6 +253,16 @@ pub fn is_name_insensitive(name: &str) -> bool {
     PokédexNumber::try_from_name_insensitive(name).is_some()
 }
 
+// /// Returns a string in title-case.
+// pub fn title_case(s: &str) -> String {
+//     let mut chars = s.chars();
+//     match chars.next() {
+//         Some(c) => c.to_uppercase().collect::<String>() + &chars.as_str().to_lowercase(),
+//         None => String::new(),
+//     }
+// }
+
+/// Removes ansi escape codes from a string.
 pub fn strip_ansi(s: &str) -> String {
     // let mut out = String::new();
     // let mut chars = s.chars().peekable();
