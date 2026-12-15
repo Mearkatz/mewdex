@@ -7,6 +7,7 @@ use inquire::{
 };
 use owo_colors::{OwoColorize, Style};
 use std::{fmt::Write, ops::Index, str::FromStr};
+use strip_ansi_escapes::strip_str as strip_ansi;
 use unicode_width::UnicodeWidthStr;
 
 pub mod entries;
@@ -263,44 +264,6 @@ pub fn is_name(name: &str) -> bool {
 #[must_use]
 pub fn is_name_insensitive(name: &str) -> bool {
     PokédexNumber::try_from_name_insensitive(name).is_some()
-}
-
-// /// Returns a string in title-case.
-// pub fn title_case(s: &str) -> String {
-//     let mut chars = s.chars();
-//     match chars.next() {
-//         Some(c) => c.to_uppercase().collect::<String>() + &chars.as_str().to_lowercase(),
-//         None => String::new(),
-//     }
-// }
-
-/// Removes ansi escape codes from a string.
-pub fn strip_ansi(s: &str) -> String {
-    // let mut out = String::new();
-    // let mut chars = s.chars().peekable();
-    // while let Some(c) = chars.next() {
-    //     if c == '\x1b' && chars.peek() == Some(&'[') {
-    //         chars.next();
-
-    //         while let Some(&n) = chars.peek() {
-    //             chars.next();
-    //             if n.is_ascii_alphabetic() {
-    //                 break;
-    //             }
-    //         }
-
-    //         // Equivalent to above code ?
-    //         while let Some(n) = chars.next() {
-    //             if n.is_ascii_alphabetic() {
-    //                 break;
-    //             }
-    //         }
-    //     } else {
-    //         out.push(c);
-    //     }
-    // }
-    // out
-    strip_ansi_escapes::strip_str(s)
 }
 
 /// The visible width in characters. Ignores invisible characters and ANSII escape codes.
