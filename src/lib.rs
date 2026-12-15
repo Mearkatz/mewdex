@@ -240,8 +240,6 @@ pub fn prompt_pokémon() -> InquireResult<PokédexEntryOrQuit> {
             }
         })
         .prompt()?;
-    // .map(|name| name_to_number(&name.to_lowercase()).unwrap())
-    // .map(|name| POKÉDEX_ENTRIES[name])
 
     if ["quit", "exit"].contains(&input.as_str()) {
         Ok(PokédexEntryOrQuit::Quit)
