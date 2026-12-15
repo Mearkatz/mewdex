@@ -317,7 +317,7 @@ pub fn side_by_side_strings(left: &str, right: &str, gap: usize) -> Result<Strin
     Ok(out)
 }
 
-/// A Pokémon's number in the Pokedex.
+/// A Pokémon's number in the Pokédex.
 /// Greater than 0 and less than 152.
 #[derive(Debug, Clone, Copy)]
 pub struct PokédexNumber {
