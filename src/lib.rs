@@ -648,8 +648,23 @@ impl PokédexEntry {
 
     pub fn format_long_string(&self, label: &str, text: &str) -> String {
         let terminal_width: usize = crossterm::terminal::size().unwrap().0.into();
-        let sprite_width: usize = self.sprite().width().try_into().unwrap();
-        let wrapped_text: String = wrap_text(text, (terminal_width - sprite_width) - 2);
+        // let wrapping_point = terminal_width - self.sprite_width() - visible_width(label);
+        let wrapping_point =
+            terminal_width - (4 + self.string_sprite_width() + visible_width(label));
+
+        // debugging text wrapping
+        // fn bar(width: usize, r: u8, g: u8, b: u8) {
+        //     print!("{}", "*".repeat(width).truecolor(r, g, b));
+        // }
+
+        // println!("sprite width, '{label}' width, text width");
+        // bar(self.sprite_width(), 255, 255, 255);
+        // bar(visible_width(label), 255, 255, 0);
+        // bar(visible_width(text), 128, 128, 128);
+        // println!();
+
+        let wrapped_text: String = wrap_text(text, wrapping_point);
+
         let mut out: String = String::new();
 
         for (i, line) in wrapped_text.lines().enumerate() {
@@ -663,10 +678,12 @@ impl PokédexEntry {
                 out.push('\n');
             }
         }
-        if out.ends_with('\n') {
-            out.pop().unwrap();
-        }
-        out
+        // if out.ends_with('\n') {
+        //     out.pop().unwrap();
+        // }
+        // out
+
+        out.trim_suffix('\n').to_string()
     }
 
     pub fn number_string(&self, label_style: Style) -> String {
