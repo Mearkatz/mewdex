@@ -369,6 +369,7 @@ impl std::fmt::Display for PokédexNumber {
 
 /// Models a single Pokémon type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
 pub enum Type {
     Normal,
     Fighting,
