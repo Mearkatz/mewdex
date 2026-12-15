@@ -182,7 +182,7 @@ impl Autocomplete for PokémonAutocomplete {
             // .filter(|name| name.to_lowercase().starts_with(&input))
             .filter(|name| name.to_lowercase().contains(&input))
             .take(10)
-            .map(|name| title_case(name))
+            .map(|name| name.to_title_case())
             .collect())
     }
 
