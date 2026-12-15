@@ -296,7 +296,14 @@ pub fn visible_width(s: &str) -> usize {
     strip_ansi(s).width()
 }
 
-pub fn side_by_side_strings(left: &str, right: &str, gap: usize) -> Result<String> {
+/// Prints two strings side by side.
+/// ## Errors
+/// If a `std::fmt::Error` occurs when writing to the resulting string, it is returned.
+pub fn side_by_side_strings(
+    left: &str,
+    right: &str,
+    gap: usize,
+) -> Result<String, std::fmt::Error> {
     let left_lines: Vec<&str> = left.lines().collect();
     let right_lines: Vec<&str> = right.lines().collect();
 
