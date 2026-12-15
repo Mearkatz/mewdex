@@ -254,12 +254,10 @@ pub fn prompt_pokémon() -> InquireResult<PokédexEntryOrQuit> {
     }
 }
 
-pub fn name_to_number(name: &str) -> Result<PokédexNumber> {
-    let n = POKÉMON_NAMES
-        .iter()
-        .position(|&x| x == name)
-        .context("invalid name")?;
-    Ok(PokédexNumber::new((n as u8) + 1).unwrap())
+/// Returns `true` if this is the name of a Pokémon (case SENSITIVE)
+#[must_use]
+pub fn is_name(name: &str) -> bool {
+    PokédexNumber::try_from_name(name).is_some()
 }
 
 /// Returns `true` if this is the name of a Pokémon (case INSENSITIVE)
