@@ -233,7 +233,9 @@ pub fn prompt_pokémon() -> InquireResult<PokédexEntryOrQuit> {
             {
                 Ok(Validation::Valid)
             } else {
-                Ok(Validation::Invalid("Not a valid Pokémon name.".into()))
+                Ok(Validation::Invalid(
+                    "That's not the name of a Pokémon name".into(),
+                ))
             }
         })
         .prompt()?;
