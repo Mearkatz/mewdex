@@ -210,6 +210,13 @@ pub enum PokédexEntryOrQuit {
     PokédexEntry(PokédexEntry),
 }
 
+/// Prompts the user for the name of a Pokémon.
+///
+/// If the user enters "quit" or "exit" then `Ok(PokédexEntryOrQuit::Quit)` is returned.
+/// If the user enters the name of a Pokémon, that Pokémon's `PokédexEntry` is returned.
+///
+/// ## Errors
+/// If an error occurs while getting user input with inquire (such as the user pressing Ctrl+c) then that `inquire::InquireError` is returned.
 #[allow(unused)]
 pub fn prompt_pokémon() -> InquireResult<PokédexEntryOrQuit> {
     let input = Text::new("Which Pokémon?")
