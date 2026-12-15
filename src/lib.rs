@@ -641,7 +641,7 @@ impl PokédexEntry {
         let sprite = self.sprite().to_string();
         println!(
             "{}",
-            side_by_side_strings(&sprite.to_string(), &self_str, 2)?
+            side_by_side_strings(self.string_sprite(), &self.to_string(), 2)?
         );
         Ok(())
     }
