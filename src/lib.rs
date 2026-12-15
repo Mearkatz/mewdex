@@ -246,7 +246,9 @@ pub fn prompt_pokémon() -> InquireResult<PokédexEntryOrQuit> {
         Ok(PokédexEntryOrQuit::Quit)
     } else {
         let name = input.to_lowercase();
-        let pokédex_number = name_to_number(&name).unwrap();
+        // Safety: This is safe because the validator checks the name.
+        let pokédex_number =
+            unsafe { PokédexNumber::try_from_name_insensitive(&name).unwrap_unchecked() };
         let pokédex_entry = POKÉDEX_ENTRIES[pokédex_number];
         Ok(PokédexEntryOrQuit::PokédexEntry(pokédex_entry))
     }
