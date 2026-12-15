@@ -691,7 +691,7 @@ impl PokédexEntry {
     }
 
     pub fn name_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "NAME".style(label_style), self.name)
+        format!("{}: {}", "NAME".style(label_style), self.name())
     }
 
     pub fn category_string(&self, label_style: Style) -> String {
