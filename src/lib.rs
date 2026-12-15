@@ -636,8 +636,6 @@ impl PokédexEntry {
     // }
 
     pub fn show_beside_sprite(&self) -> Result<()> {
-        let self_str = self.to_string();
-        let sprite = self.sprite().to_string();
         println!(
             "{}",
             side_by_side_strings(self.string_sprite(), &self.to_string(), 2)?
