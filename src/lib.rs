@@ -247,12 +247,10 @@ pub fn name_to_number(name: &str) -> Result<PokédexNumber> {
     Ok(PokédexNumber::new((n as u8) + 1).unwrap())
 }
 
-pub fn title_case(s: &str) -> String {
-    let mut chars = s.chars();
-    match chars.next() {
-        Some(c) => c.to_uppercase().collect::<String>() + &chars.as_str().to_lowercase(),
-        None => String::new(),
-    }
+/// Returns `true` if this is the name of a Pokémon (case INSENSITIVE)
+#[must_use]
+pub fn is_name_insensitive(name: &str) -> bool {
+    PokédexNumber::try_from_name_insensitive(name).is_some()
 }
 
 pub fn strip_ansi(s: &str) -> String {
