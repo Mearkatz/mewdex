@@ -14,7 +14,7 @@ pub mod entries;
 pub mod sprites;
 
 // CONSTANTS & STATICS
-pub const THRESHOLD_DEFAULT: u8 = 128 + 32;
+// pub const THRESHOLD_DEFAULT: u8 = 128 + 32;
 pub const POKÉMON_WORD_TITLECASE: &str = "Pokémon";
 pub const POKÉMON_WORD_UPPERCASE: &str = "POKÉMON";
 
