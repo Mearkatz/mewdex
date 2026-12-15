@@ -8,6 +8,7 @@ use owo_colors::{OwoColorize, Style};
 use std::{fmt::Write, ops::Index, str::FromStr};
 use unicode_width::UnicodeWidthStr;
 
+pub mod entries;
 pub mod sprites;
 
 // CONSTANTS & STATICS
