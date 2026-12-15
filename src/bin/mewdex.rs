@@ -19,6 +19,7 @@ struct Cli {
     name: Option<String>,
 }
 
+#[allow(unused)]
 fn show_all_entries() -> Result<()> {
     POKÉDEX_ENTRIES
         .iter()
