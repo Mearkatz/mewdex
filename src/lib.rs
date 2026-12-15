@@ -588,16 +588,18 @@ impl PokédexEntry {
 
         let mut out: String = String::new();
 
-        for (i, line) in wrapped_text.lines().enumerate() {
-            if i == 0 {
-                out.push_str(line);
-                out.push('\n');
-            } else {
-                // tab in lines after the first.
-                let spaces = " ".repeat(visible_width(label) + 2);
-                out.push_str(&(spaces + line));
-                out.push('\n');
-            }
+        let mut lines = wrapped_text.lines();
+        let Some(first_line) = lines.next() else {
+            return "".to_string();
+        };
+        out.push_str(first_line);
+        out.push('\n');
+
+        for line in lines {
+            // tab in lines after the first.
+            let spaces = " ".repeat(visible_width(label) + 2);
+            out.push_str(&(spaces + line));
+            out.push('\n');
         }
         // if out.ends_with('\n') {
         //     out.pop().unwrap();
