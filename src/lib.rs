@@ -591,11 +591,37 @@ pub struct PokédexEntry {
 }
 
 impl PokédexEntry {
-    pub fn sprite(&self) -> Sprite {
-        Sprite::color_fronts_iter()
-            .nth(usize::from(self.number))
-            .unwrap()
+    pub fn name(&self) -> String {
+        POKÉMON_NAMES[self.number].to_title_case()
     }
+
+    pub fn try_from_name(name: &str) -> Option<PokédexEntry> {
+        let number = PokédexNumber::try_from_name(name)?;
+        Some(POKÉDEX_ENTRIES[number])
+    }
+
+    // pub fn sprite(&self) -> Sprite {
+    //     Sprite::color_fronts_iter()
+    //         .nth(usize::from(self.number))
+    //         .unwrap()
+
+    //     // SPRITE_STRINGS[self.number]
+    // }
+
+    /// Returns the static string of this Pokemon's sprite.
+    pub fn string_sprite(&self) -> &'static str {
+        SPRITE_STRINGS[self.number]
+    }
+
+    pub fn string_sprite_width(&self) -> usize {
+        visible_width(self.string_sprite().lines().next().unwrap())
+    }
+
+    // pub fn sprite_width(&self) -> usize {
+    //     // divide by two since each braille character is two pixels wide.
+    //     let width: usize = self.sprite().width().try_into().unwrap();
+    //     width / 2
+    // }
 
     pub fn show_beside_sprite(&self) -> Result<()> {
         let self_str = self.to_string();
