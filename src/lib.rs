@@ -406,7 +406,6 @@ impl Type {
         Self::Ice,
         Self::Dragon,
     ];
-}
 
     pub fn as_str(self) -> &'static str {
         match self {
@@ -601,56 +600,69 @@ impl PokédexEntry {
             out.push_str(&(spaces + line));
             out.push('\n');
         }
-        // if out.ends_with('\n') {
-        //     out.pop().unwrap();
-        // }
-        // out
 
         out.trim_suffix('\n').to_string()
     }
 
-    pub fn number_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "NUMBER".style(label_style), self.number)
+    pub fn write_number(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        label_style: Style,
+    ) -> std::fmt::Result {
+        writeln!(f, "{}: {}", "NUMBER".style(label_style), self.number)
     }
 
-    pub fn name_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "NAME".style(label_style), self.name())
+    pub fn write_name(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        label_style: Style,
+    ) -> std::fmt::Result {
+        writeln!(f, "{}: {}", "NAME".style(label_style), self.name())
     }
 
-    pub fn category_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "CATEGORY".style(label_style), self.category)
+    pub fn write_category(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        label_style: Style,
+    ) -> std::fmt::Result {
+        writeln!(f, "{}: {}", "CATEGORY".style(label_style), self.category)
     }
 
-    pub fn description_string(&self, label_style: Style) -> String {
+    pub fn write_description(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        label_style: Style,
+    ) -> std::fmt::Result {
         let label = "DESCRIPTION".style(label_style);
 
-        format!(
+        writeln!(
+            f,
             "{}: {}",
             label,
             self.format_long_string(&label.to_string(), self.description)
         )
     }
 
-    pub fn type_string(&self, label_style: Style) -> String {
+    pub fn write_type(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        label_style: Style,
+    ) -> std::fmt::Result {
         let (t1, maybe_t2) = self.types;
         if let Some(t2) = maybe_t2 {
-            format!("{}: {t1} {t2}", "TYPE".style(label_style))
+            writeln!(f, "{}: {t1} {t2}", "TYPE".style(label_style))
         } else {
-            format!("{}: {t1}", "TYPE".style(label_style))
+            writeln!(f, "{}: {t1}", "TYPE".style(label_style))
         }
     }
 
-    pub fn type_string_unformatted(&self) -> String {
-        let (t1, maybe_t2) = self.types;
-        if let Some(t2) = maybe_t2 {
-            format!("{}: {} {}", "TYPE", t1.as_str(), t2.as_str())
-        } else {
-            format!("{}: {}", "TYPE", t1.as_str())
-        }
-    }
-
-    pub fn height_string(&self, label_style: Style) -> String {
-        format!(
+    pub fn write_height(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        label_style: Style,
+    ) -> std::fmt::Result {
+        writeln!(
+            f,
             "{}: {}' {}\"",
             "HEIGHT".style(label_style),
             self.height_feet,
@@ -658,73 +670,131 @@ impl PokédexEntry {
         )
     }
 
-    pub fn weight_string(&self, label_style: Style) -> String {
-        format!(
+    pub fn write_weight(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        label_style: Style,
+    ) -> std::fmt::Result {
+        writeln!(
+            f,
             "{}: {} lbs",
             "WEIGHT".style(label_style),
             self.weight_pounds
         )
     }
 
-    pub fn hp_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "HP".style(label_style), self.hp)
+    pub fn write_hp(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        label_style: Style,
+    ) -> std::fmt::Result {
+        writeln!(f, "{}: {}", "HP".style(label_style), self.hp)
     }
 
-    pub fn attack_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "ATTACK".style(label_style), self.attack)
+    pub fn write_attack(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        label_style: Style,
+    ) -> std::fmt::Result {
+        writeln!(f, "{}: {}", "ATTACK".style(label_style), self.attack)
     }
 
-    pub fn defense_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "DEFENSE".style(label_style), self.defense)
+    pub fn write_defense(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        label_style: Style,
+    ) -> std::fmt::Result {
+        writeln!(f, "{}: {}", "DEFENSE".style(label_style), self.defense)
     }
 
-    pub fn speed_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "SPEED".style(label_style), self.speed)
+    pub fn write_speed(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        label_style: Style,
+    ) -> std::fmt::Result {
+        writeln!(f, "{}: {}", "SPEED".style(label_style), self.speed)
     }
 
-    pub fn special_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "SPECIAL".style(label_style), self.special)
+    pub fn write_special(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        label_style: Style,
+    ) -> std::fmt::Result {
+        writeln!(f, "{}: {}", "SPECIAL".style(label_style), self.special)
     }
 
-    pub fn catch_rate_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "CATCH RATE".style(label_style), self.catch_rate)
+    pub fn write_catch_rate(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        label_style: Style,
+    ) -> std::fmt::Result {
+        writeln!(
+            f,
+            "{}: {}",
+            "CATCH RATE".style(label_style),
+            self.catch_rate
+        )
     }
 
-    pub fn base_exp_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "BASE EXP".style(label_style), self.base_exp)
+    pub fn write_base_exp(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        label_style: Style,
+    ) -> std::fmt::Result {
+        writeln!(f, "{}: {}", "BASE EXP".style(label_style), self.base_exp)
     }
 
-    pub fn tm_hm_moves_string(&self, label_style: Style) -> String {
+    pub fn write_tm_hm_moves(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        label_style: Style,
+    ) -> std::fmt::Result {
         let label = "TM/HM MOVES".style(label_style);
 
-        format!(
+        writeln!(
+            f,
             "{}: {}",
             label,
             self.format_long_string(&label.to_string(), self.tm_hm_moves)
         )
     }
 
-    pub fn growth_rate_string(&self, label_style: Style) -> String {
-        format!(
+    pub fn write_growth_rate(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        label_style: Style,
+    ) -> std::fmt::Result {
+        writeln!(
+            f,
             "{}: {:?}",
             "GROWTH RATE".style(label_style),
             self.growth_rate
         )
     }
 
-    pub fn evolutions_string(&self, label_style: Style) -> String {
+    pub fn write_evolutions(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        label_style: Style,
+    ) -> std::fmt::Result {
         // format!("{}: {}", "EVOLUTIONS".style(label_style), self.evolutions);
 
         let label = "EVOLUTIONS".style(label_style);
-        format!(
+        writeln!(
+            f,
             "{label}: {}",
             self.format_long_string(&label.to_string(), self.evolutions)
         )
     }
 
-    pub fn level_one_moves_string(&self, label_style: Style) -> String {
+    pub fn write_level_one_moves(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        label_style: Style,
+    ) -> std::fmt::Result {
         let label = "LEVEL 1 MOVES".style(label_style);
-        format!(
+        writeln!(
+            f,
             "{label}: {}",
             self.format_long_string(&label.to_string(), self.level_one_moves)
         )
@@ -734,24 +804,25 @@ impl PokédexEntry {
 impl std::fmt::Display for PokédexEntry {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let label_style = Style::new().yellow().on_black();
-        writeln!(f, "{}", self.name_string(label_style))?;
-        writeln!(f, "{}", self.number_string(label_style))?;
-        writeln!(f, "{}", self.category_string(label_style))?;
-        writeln!(f, "{}", self.description_string(label_style))?;
-        writeln!(f, "{}", self.type_string(label_style))?;
-        writeln!(f, "{}", self.evolutions_string(label_style))?;
-        writeln!(f, "{}", self.height_string(label_style))?;
-        writeln!(f, "{}", self.weight_string(label_style))?;
-        writeln!(f, "{}", self.hp_string(label_style))?;
-        writeln!(f, "{}", self.attack_string(label_style))?;
-        writeln!(f, "{}", self.defense_string(label_style))?;
-        writeln!(f, "{}", self.speed_string(label_style))?;
-        writeln!(f, "{}", self.special_string(label_style))?;
-        writeln!(f, "{}", self.catch_rate_string(label_style))?;
-        writeln!(f, "{}", self.base_exp_string(label_style))?;
-        writeln!(f, "{}", self.tm_hm_moves_string(label_style))?;
-        writeln!(f, "{}", self.level_one_moves_string(label_style))?;
-        writeln!(f, "{}", self.growth_rate_string(label_style))?;
+        self.write_name(f, label_style)?;
+        self.write_number(f, label_style)?;
+        self.write_category(f, label_style)?;
+        self.write_description(f, label_style)?;
+        self.write_type(f, label_style)?;
+        self.write_evolutions(f, label_style)?;
+        self.write_height(f, label_style)?;
+        self.write_weight(f, label_style)?;
+        self.write_hp(f, label_style)?;
+        self.write_attack(f, label_style)?;
+        self.write_defense(f, label_style)?;
+        self.write_speed(f, label_style)?;
+        self.write_special(f, label_style)?;
+        self.write_catch_rate(f, label_style)?;
+        self.write_base_exp(f, label_style)?;
+        self.write_tm_hm_moves(f, label_style)?;
+        self.write_level_one_moves(f, label_style)?;
+        self.write_growth_rate(f, label_style)?;
+
         Ok(())
     }
 }
