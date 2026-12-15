@@ -223,11 +223,14 @@ pub fn prompt_pokémon() -> InquireResult<PokédexEntryOrQuit> {
         .with_help_message("Type 'quit' or 'exit' to quit the program")
         .with_autocomplete(PokémonAutocomplete)
         .with_validator(|input: &str| {
-            let is_name = POKÉMON_NAMES
-                .iter()
-                .any(|n| n.eq_ignore_ascii_case(input.trim()));
-            let is_quit = input.eq_ignore_ascii_case("quit") || input.eq_ignore_ascii_case("exit");
-            if is_name || is_quit {
+            // let is_name = POKÉMON_NAMES
+            //     .iter()
+            //     .any(|n| n.eq_ignore_ascii_case(input.trim()));
+
+            if is_name_insensitive(input.trim())
+                || input.eq_ignore_ascii_case("quit")
+                || input.eq_ignore_ascii_case("exit")
+            {
                 Ok(Validation::Valid)
             } else {
                 Ok(Validation::Invalid("Not a valid Pokémon name.".into()))
