@@ -17,6 +17,12 @@ struct Cli {
     name: Option<String>,
 }
 
+fn show_all_entries() -> Result<()> {
+    POKÉDEX_ENTRIES
+        .iter()
+        .try_for_each(PokédexEntry::show_beside_sprite)
+}
+
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 fn main() -> Result<()> {
     let cli = Cli::parse();
