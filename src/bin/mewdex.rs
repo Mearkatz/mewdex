@@ -1,6 +1,8 @@
 use anyhow::Result;
 use clap::{Parser, builder::PossibleValuesParser};
-use mewdex_lib::{POKÉMON_NAMES, PokédexEntry, PokédexEntryOrQuit, prompt_pokémon};
+use mewdex_lib::{
+    POKÉMON_NAMES, PokédexEntry, PokédexEntryOrQuit, entries::POKÉDEX_ENTRIES, prompt_pokémon,
+};
 
 /// Look up a Pokémon by command line argument.
 #[derive(clap::Parser)]
