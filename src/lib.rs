@@ -326,6 +326,7 @@ pub struct PokédexNumber {
 }
 
 impl PokédexNumber {
+    /// Returns a new `PokédexNumber` if `n` is greater than 0 and less than 152.
     #[must_use]
     pub const fn new(n: u8) -> Option<Self> {
         if n > 0 && n < 152 {
@@ -334,11 +335,14 @@ impl PokédexNumber {
             None
         }
     }
+
+    /// The Pokémon's number in the Pokédex.
     #[must_use]
     pub const fn n(&self) -> u8 {
         self.n
     }
 
+    /// Returns the position of a Pokémon in the Pokédex by name.
     #[must_use]
     #[allow(clippy::cast_possible_truncation)]
     pub fn try_from_name(name: &str) -> Option<Self> {
@@ -381,6 +385,7 @@ impl std::fmt::Display for PokédexNumber {
     }
 }
 
+/// Models a single Pokémon type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Type {
     Normal,
