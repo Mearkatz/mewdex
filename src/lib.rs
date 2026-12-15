@@ -522,29 +522,6 @@ impl FromStr for GrowthRate {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
-pub struct PokédexEntry {
-    pub number: PokédexNumber,
-    pub name: &'static str,
-    pub category: &'static str,
-    pub description: &'static str,
-    pub types: (Type, Option<Type>),
-    pub evolutions: &'static str,
-    pub height_feet: u8,
-    pub height_inches: u8,
-    pub weight_pounds: f32,
-    pub hp: u8,
-    pub attack: u8,
-    pub defense: u8,
-    pub speed: u8,
-    pub special: u8,
-    pub catch_rate: u8,
-    pub base_exp: u8,
-    pub tm_hm_moves: &'static str,
-    pub level_one_moves: &'static str,
-    pub growth_rate: GrowthRate,
-}
-
 fn wrap_text(text: &str, max_width: usize) -> String {
     let mut lines = Vec::new();
     let mut current_line = String::new();
@@ -575,6 +552,29 @@ fn wrap_text(text: &str, max_width: usize) -> String {
     }
 
     lines.join("\n")
+}
+
+/// A Pokémon's entry in the Pokédex
+#[derive(Debug, Clone, Copy)]
+pub struct PokédexEntry {
+    pub number: PokédexNumber,
+    pub category: &'static str,
+    pub description: &'static str,
+    pub types: (Type, Option<Type>),
+    pub evolutions: &'static str,
+    pub height_feet: u8,
+    pub height_inches: u8,
+    pub weight_pounds: half::f16,
+    pub hp: u8,
+    pub attack: u8,
+    pub defense: u8,
+    pub speed: u8,
+    pub special: u8,
+    pub catch_rate: u8,
+    pub base_exp: u8,
+    pub tm_hm_moves: &'static str,
+    pub level_one_moves: &'static str,
+    pub growth_rate: GrowthRate,
 }
 
 impl PokédexEntry {
