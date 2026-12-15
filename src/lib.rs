@@ -210,7 +210,7 @@ pub enum PokédexEntryOrQuit {
 }
 
 #[allow(unused)]
-pub fn prompt_pokemon() -> InquireResult<PokédexEntryOrQuit> {
+pub fn prompt_pokémon() -> InquireResult<PokédexEntryOrQuit> {
     let input = Text::new("Which Pokémon?")
         .with_help_message("Type 'quit' or 'exit' to quit the program")
         .with_autocomplete(PokémonAutocomplete)
