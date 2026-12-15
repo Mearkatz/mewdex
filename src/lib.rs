@@ -510,6 +510,7 @@ impl std::fmt::Display for Type {
     }
 }
 
+/// How fast a Pokémon gains experience
 #[derive(Debug, Clone, Copy)]
 pub enum GrowthRate {
     Fast,
