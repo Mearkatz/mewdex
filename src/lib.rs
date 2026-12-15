@@ -256,22 +256,31 @@ pub fn title_case(s: &str) -> String {
 }
 
 pub fn strip_ansi(s: &str) -> String {
-    let mut out = String::new();
-    let mut chars = s.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c == '\x1b' && chars.peek() == Some(&'[') {
-            chars.next();
-            while let Some(&n) = chars.peek() {
-                chars.next();
-                if n.is_ascii_alphabetic() {
-                    break;
-                }
-            }
-        } else {
-            out.push(c);
-        }
-    }
-    out
+    // let mut out = String::new();
+    // let mut chars = s.chars().peekable();
+    // while let Some(c) = chars.next() {
+    //     if c == '\x1b' && chars.peek() == Some(&'[') {
+    //         chars.next();
+
+    //         while let Some(&n) = chars.peek() {
+    //             chars.next();
+    //             if n.is_ascii_alphabetic() {
+    //                 break;
+    //             }
+    //         }
+
+    //         // Equivalent to above code ?
+    //         while let Some(n) = chars.next() {
+    //             if n.is_ascii_alphabetic() {
+    //                 break;
+    //             }
+    //         }
+    //     } else {
+    //         out.push(c);
+    //     }
+    // }
+    // out
+    strip_ansi_escapes::strip_str(s)
 }
 
 /// The visible width in characters. Ignores invisible characters and ANSII escape codes.
