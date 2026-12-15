@@ -1,5 +1,6 @@
-use crate::sprites::Sprite;
-use anyhow::{Context, Result, anyhow};
+use crate::{entries::POKÉDEX_ENTRIES, sprites::SPRITE_STRINGS};
+use anyhow::{Result, anyhow};
+use heck::ToTitleCase;
 use inquire::{
     Autocomplete, CustomUserError, Text, autocompletion::Replacement, error::InquireResult,
     validator::Validation,
