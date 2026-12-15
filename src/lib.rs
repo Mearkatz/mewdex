@@ -172,6 +172,7 @@ pub static POKÉMON_NAMES: [&str; 151] = [
     "mew",
 ];
 
+/// Autocompletes Pokémon names
 #[allow(unused)]
 #[derive(Clone, Default)]
 pub struct PokémonAutocomplete;
@@ -254,6 +255,38 @@ pub fn prompt_pokémon() -> InquireResult<PokédexEntryOrQuit> {
     }
 }
 
+fn wrap_text(text: &str, max_width: usize) -> String {
+    let mut lines = Vec::new();
+    let mut current_line = String::new();
+    let mut current_width = 0;
+
+    for word in text.split_whitespace() {
+        let word_width = word.chars().count();
+
+        if current_width == 0 {
+            // Start a new line with the word, even if the word itself exceeds max_width
+            current_line.push_str(word);
+            current_width = word_width;
+        } else if current_width + 1 + word_width <= max_width {
+            // Word fits on the current line with a preceding space
+            current_line.push(' ');
+            current_line.push_str(word);
+            current_width += 1 + word_width;
+        } else {
+            // Push the completed line and start a new one
+            lines.push(current_line);
+            current_line = String::from(word);
+            current_width = word_width;
+        }
+    }
+
+    if !current_line.is_empty() {
+        lines.push(current_line);
+    }
+
+    lines.join("\n")
+}
+
 /// Returns `true` if this is the name of a Pokémon (case SENSITIVE)
 #[must_use]
 pub fn is_name(name: &str) -> bool {
@@ -267,6 +300,7 @@ pub fn is_name_insensitive(name: &str) -> bool {
 }
 
 /// The visible width in characters. Ignores invisible characters and ANSII escape codes.
+#[must_use]
 pub fn visible_width(s: &str) -> usize {
     strip_ansi(s).width()
 }
@@ -407,26 +441,29 @@ impl Type {
         Self::Dragon,
     ];
 
-    pub fn as_str(self) -> &'static str {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
         match self {
-            Type::Normal => "Normal",
-            Type::Fighting => "Fighting",
-            Type::Flying => "Flying",
-            Type::Poison => "Poison",
-            Type::Ground => "Ground",
-            Type::Rock => "Rock",
-            Type::Bug => "Bug",
-            Type::Ghost => "Ghost",
-            Type::Fire => "Fire",
-            Type::Water => "Water",
-            Type::Grass => "Grass",
-            Type::Electric => "Electric",
-            Type::Psychic => "Psychic",
-            Type::Ice => "Ice",
-            Type::Dragon => "Dragon",
+            Self::Normal => "Normal",
+            Self::Fighting => "Fighting",
+            Self::Flying => "Flying",
+            Self::Poison => "Poison",
+            Self::Ground => "Ground",
+            Self::Rock => "Rock",
+            Self::Bug => "Bug",
+            Self::Ghost => "Ghost",
+            Self::Fire => "Fire",
+            Self::Water => "Water",
+            Self::Grass => "Grass",
+            Self::Electric => "Electric",
+            Self::Psychic => "Psychic",
+            Self::Ice => "Ice",
+            Self::Dragon => "Dragon",
         }
     }
-    pub fn as_color(self) -> (u8, u8, u8) {
+
+    #[must_use]
+    pub const fn as_color(self) -> (u8, u8, u8) {
         match self {
             Self::Normal => (64, 124, 128),
             Self::Fire => (230, 135, 40),
@@ -445,7 +482,9 @@ impl Type {
             Self::Dragon => (37, 28, 114),
         }
     }
-    pub fn as_style(self) -> Style {
+
+    #[must_use]
+    pub const fn as_style(self) -> Style {
         let (r, g, b) = self.as_color();
         Style::new().white().on_truecolor(r, g, b)
     }
@@ -459,7 +498,7 @@ impl std::fmt::Display for Type {
 }
 
 /// How fast a Pokémon gains experience
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
 pub enum GrowthRate {
     Fast,
@@ -484,46 +523,19 @@ impl FromStr for GrowthRate {
     }
 }
 
-fn wrap_text(text: &str, max_width: usize) -> String {
-    let mut lines = Vec::new();
-    let mut current_line = String::new();
-    let mut current_width = 0;
-
-    for word in text.split_whitespace() {
-        let word_width = word.chars().count();
-
-        if current_width == 0 {
-            // Start a new line with the word, even if the word itself exceeds max_width
-            current_line.push_str(word);
-            current_width = word_width;
-        } else if current_width + 1 + word_width <= max_width {
-            // Word fits on the current line with a preceding space
-            current_line.push(' ');
-            current_line.push_str(word);
-            current_width += 1 + word_width;
-        } else {
-            // Push the completed line and start a new one
-            lines.push(current_line);
-            current_line = String::from(word);
-            current_width = word_width;
-        }
-    }
-
-    if !current_line.is_empty() {
-        lines.push(current_line);
-    }
-
-    lines.join("\n")
-}
-
 /// A Pokémon's entry in the Pokédex
 #[derive(Debug, Clone, Copy)]
 pub struct PokédexEntry {
     pub number: PokédexNumber,
+
+    pub types: (Type, Option<Type>),
+
     pub category: &'static str,
     pub description: &'static str,
-    pub types: (Type, Option<Type>),
     pub evolutions: &'static str,
+    pub tm_hm_moves: &'static str,
+    pub level_one_moves: &'static str,
+
     pub height_feet: u8,
     pub height_inches: u8,
     pub weight_pounds: half::f16,
@@ -534,30 +546,45 @@ pub struct PokédexEntry {
     pub special: u8,
     pub catch_rate: u8,
     pub base_exp: u8,
-    pub tm_hm_moves: &'static str,
-    pub level_one_moves: &'static str,
+
     pub growth_rate: GrowthRate,
 }
 
 impl PokédexEntry {
+    /// The `PokédexEntry`'s name.
+    #[must_use]
     pub fn name(&self) -> String {
         POKÉMON_NAMES[self.number].to_title_case()
     }
 
-    pub fn try_from_name(name: &str) -> Option<PokédexEntry> {
+    /// Tries converting a name into a `PokédexEntry`.
+    /// If the name is invalid, `None` is returned.
+    #[must_use]
+    pub fn try_from_name(name: &str) -> Option<Self> {
         let number = PokédexNumber::try_from_name(name)?;
         Some(POKÉDEX_ENTRIES[number])
     }
 
     /// Returns the static string of this Pokemon's sprite.
+    #[must_use]
     pub fn string_sprite(&self) -> &'static str {
         SPRITE_STRINGS[self.number]
     }
 
+    /// Returns the width of this `PokédexEntry`'s sprite in characters.
+    /// Ansi escape codes are stripped
+    #[allow(
+        clippy::missing_panics_doc,
+        reason = "sprites always have one or more lines"
+    )]
+    #[must_use]
     pub fn string_sprite_width(&self) -> usize {
         visible_width(self.string_sprite().lines().next().unwrap())
     }
 
+    /// Prints this entry next to its sprite string.
+    /// ## Errors
+    /// If a `std::fmt::Error` occurs when writing to the resulting string, it is returned.
     pub fn show_beside_sprite(&self) -> Result<()> {
         println!(
             "{}",
@@ -566,7 +593,8 @@ impl PokédexEntry {
         Ok(())
     }
 
-    pub fn format_long_string(&self, label: &str, text: &str) -> String {
+    #[must_use]
+    fn format_long_string(&self, label: &str, text: &str) -> String {
         let terminal_width: usize = crossterm::terminal::size().unwrap().0.into();
         // let wrapping_point = terminal_width - self.sprite_width() - visible_width(label);
         let wrapping_point =
@@ -589,7 +617,7 @@ impl PokédexEntry {
 
         let mut lines = wrapped_text.lines();
         let Some(first_line) = lines.next() else {
-            return "".to_string();
+            return out;
         };
         out.push_str(first_line);
         out.push('\n');
@@ -604,7 +632,7 @@ impl PokédexEntry {
         out.trim_suffix('\n').to_string()
     }
 
-    pub fn write_number(
+    fn write_number(
         &self,
         f: &mut std::fmt::Formatter<'_>,
         label_style: Style,
@@ -612,15 +640,11 @@ impl PokédexEntry {
         writeln!(f, "{}: {}", "NUMBER".style(label_style), self.number)
     }
 
-    pub fn write_name(
-        &self,
-        f: &mut std::fmt::Formatter<'_>,
-        label_style: Style,
-    ) -> std::fmt::Result {
+    fn write_name(&self, f: &mut std::fmt::Formatter<'_>, label_style: Style) -> std::fmt::Result {
         writeln!(f, "{}: {}", "NAME".style(label_style), self.name())
     }
 
-    pub fn write_category(
+    fn write_category(
         &self,
         f: &mut std::fmt::Formatter<'_>,
         label_style: Style,
@@ -628,7 +652,7 @@ impl PokédexEntry {
         writeln!(f, "{}: {}", "CATEGORY".style(label_style), self.category)
     }
 
-    pub fn write_description(
+    fn write_description(
         &self,
         f: &mut std::fmt::Formatter<'_>,
         label_style: Style,
@@ -643,11 +667,7 @@ impl PokédexEntry {
         )
     }
 
-    pub fn write_type(
-        &self,
-        f: &mut std::fmt::Formatter<'_>,
-        label_style: Style,
-    ) -> std::fmt::Result {
+    fn write_type(&self, f: &mut std::fmt::Formatter<'_>, label_style: Style) -> std::fmt::Result {
         let (t1, maybe_t2) = self.types;
         if let Some(t2) = maybe_t2 {
             writeln!(f, "{}: {t1} {t2}", "TYPE".style(label_style))
@@ -656,7 +676,7 @@ impl PokédexEntry {
         }
     }
 
-    pub fn write_height(
+    fn write_height(
         &self,
         f: &mut std::fmt::Formatter<'_>,
         label_style: Style,
@@ -670,7 +690,7 @@ impl PokédexEntry {
         )
     }
 
-    pub fn write_weight(
+    fn write_weight(
         &self,
         f: &mut std::fmt::Formatter<'_>,
         label_style: Style,
@@ -683,15 +703,11 @@ impl PokédexEntry {
         )
     }
 
-    pub fn write_hp(
-        &self,
-        f: &mut std::fmt::Formatter<'_>,
-        label_style: Style,
-    ) -> std::fmt::Result {
+    fn write_hp(&self, f: &mut std::fmt::Formatter<'_>, label_style: Style) -> std::fmt::Result {
         writeln!(f, "{}: {}", "HP".style(label_style), self.hp)
     }
 
-    pub fn write_attack(
+    fn write_attack(
         &self,
         f: &mut std::fmt::Formatter<'_>,
         label_style: Style,
@@ -699,7 +715,7 @@ impl PokédexEntry {
         writeln!(f, "{}: {}", "ATTACK".style(label_style), self.attack)
     }
 
-    pub fn write_defense(
+    fn write_defense(
         &self,
         f: &mut std::fmt::Formatter<'_>,
         label_style: Style,
@@ -707,15 +723,11 @@ impl PokédexEntry {
         writeln!(f, "{}: {}", "DEFENSE".style(label_style), self.defense)
     }
 
-    pub fn write_speed(
-        &self,
-        f: &mut std::fmt::Formatter<'_>,
-        label_style: Style,
-    ) -> std::fmt::Result {
+    fn write_speed(&self, f: &mut std::fmt::Formatter<'_>, label_style: Style) -> std::fmt::Result {
         writeln!(f, "{}: {}", "SPEED".style(label_style), self.speed)
     }
 
-    pub fn write_special(
+    fn write_special(
         &self,
         f: &mut std::fmt::Formatter<'_>,
         label_style: Style,
@@ -723,7 +735,7 @@ impl PokédexEntry {
         writeln!(f, "{}: {}", "SPECIAL".style(label_style), self.special)
     }
 
-    pub fn write_catch_rate(
+    fn write_catch_rate(
         &self,
         f: &mut std::fmt::Formatter<'_>,
         label_style: Style,
@@ -736,7 +748,7 @@ impl PokédexEntry {
         )
     }
 
-    pub fn write_base_exp(
+    fn write_base_exp(
         &self,
         f: &mut std::fmt::Formatter<'_>,
         label_style: Style,
@@ -744,7 +756,7 @@ impl PokédexEntry {
         writeln!(f, "{}: {}", "BASE EXP".style(label_style), self.base_exp)
     }
 
-    pub fn write_tm_hm_moves(
+    fn write_tm_hm_moves(
         &self,
         f: &mut std::fmt::Formatter<'_>,
         label_style: Style,
@@ -759,7 +771,7 @@ impl PokédexEntry {
         )
     }
 
-    pub fn write_growth_rate(
+    fn write_growth_rate(
         &self,
         f: &mut std::fmt::Formatter<'_>,
         label_style: Style,
@@ -772,7 +784,7 @@ impl PokédexEntry {
         )
     }
 
-    pub fn write_evolutions(
+    fn write_evolutions(
         &self,
         f: &mut std::fmt::Formatter<'_>,
         label_style: Style,
@@ -787,7 +799,7 @@ impl PokédexEntry {
         )
     }
 
-    pub fn write_level_one_moves(
+    fn write_level_one_moves(
         &self,
         f: &mut std::fmt::Formatter<'_>,
         label_style: Style,
