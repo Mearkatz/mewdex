@@ -345,6 +345,16 @@ impl PokédexNumber {
         let index = POKÉMON_NAMES.iter().position(|&x| x == name)?;
         Self::new(index as u8 + 1)
     }
+
+    /// Returns the position of a Pokémon in the Pokédex by name.
+    #[must_use]
+    #[allow(clippy::cast_possible_truncation)]
+    pub fn try_from_name_insensitive(name: &str) -> Option<Self> {
+        let index = POKÉMON_NAMES
+            .iter()
+            .position(|&dex_name| dex_name.eq_ignore_ascii_case(name))?;
+        Self::new(index as u8 + 1)
+    }
 }
 
 impl From<PokédexNumber> for usize {
