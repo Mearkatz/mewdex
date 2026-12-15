@@ -790,14 +790,19 @@ impl PokédexEntry {
     }
 
     pub fn evolutions_string(&self, label_style: Style) -> String {
-        format!("{}: {}", "EVOLUTIONS".style(label_style), self.evolutions)
+        // format!("{}: {}", "EVOLUTIONS".style(label_style), self.evolutions);
+
+        let label = "EVOLUTIONS".style(label_style);
+        format!(
+            "{label}: {}",
+            self.format_long_string(&label.to_string(), self.evolutions)
+        )
     }
 
     pub fn level_one_moves_string(&self, label_style: Style) -> String {
         let label = "LEVEL 1 MOVES".style(label_style);
         format!(
-            "{}: {}",
-            label,
+            "{label}: {}",
             self.format_long_string(&label.to_string(), self.level_one_moves)
         )
     }
